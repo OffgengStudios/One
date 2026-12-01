@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+.venv
+.local
+**/node_modules
+**/.next
+**/.next-local-production
+**/__pycache__
+**/*.egg-info
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo

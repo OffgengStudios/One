@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HAPPY Youth Employment Programme</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      /* Happy Kollect brand — indigo/violet */
+      --brand:        #5B45E8;
+      --brand-dark:   #4F3DD4;
+      --brand-2:      #7C3AED;
+      --brand-50:     #f5f3ff;
+      --brand-100:    #ede9fe;
+      --brand-200:    #ddd6fe;
+      --brand-rgb:    91,69,232;
+      /* section accent palette (mirrors happy-kollekt) */
+      --accent-blue:   #1e40af;
+      --accent-violet: #7c3aed;
+      --accent-green:  #059669;
+      --accent-amber:  #f59e0b;
+      --surface:      #f6f7fb;
+      --card:         #ffffff;
+      --border:       #e5e7eb;
+      --border-focus: #5B45E8;
+      --text-1:       #1e293b;
+      --text-2:       #475569;
+      --text-3:       #94a3b8;
+      --error:        #dc2626;
+      --error-bg:     #fef2f2;
+      --warn:         #92400e;
+      --warn-bg:      #fffbeb;
+      --success:      #15803d;
+      --success-bg:   #f0fdf4;
+      --info:         #4338ca;
+      --info-bg:      #eef2ff;
+      --r-sm:         8px;
+      --r:            12px;
+      --r-lg:         16px;
+      --shadow-sm:    0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+      --shadow:       0 2px 8px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.05);
+      --shadow-md:    0 8px 24px rgba(var(--brand-rgb),.14),0 2px 8px rgba(0,0,0,.06);
+      --shadow-brand: 0 6px 20px rgba(var(--brand-rgb),.35);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Atkinson Hyperlegible', 'Inter', ui-sans-serif, system-ui, sans-serif;
+      background: var(--surface);
+      color: var(--text-1);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    /* ── HIDDEN ── */
+    .hidden { display: none !important; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      left: 1.25rem;
+      max-width: 360px;
+      margin: 0 auto;
+      padding: .75rem 1rem;
+      border-radius: var(--r-sm);
+      color: #fff;
+      font-size: .875rem;
+      font-weight: 600;
+      z-index: 9999;
+      box-shadow: 0 4px 16px rgba(0,0,0,.18);
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      animation: toastIn .25s cubic-bezier(.16,1,.3,1) both;
+    }
+    @media (min-width: 480px) { .toast { left: auto; right: 1.25rem; min-width: 240px; margin: 0; } }
+    .toast.hidden { display: none !important; }
+    .toast.t-success { background: #15803d; }
+    .toast.t-error   { background: #dc2626; }
+    .toast.t-info    { background: #1d4ed8; }
+    .toast.t-warn    { background: #b45309; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── SLIDE-DOWN (conditional fields) ── */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .slide-down { animation: slideDown .22s ease-out both; }
+
+    /* ── CONSENT LEGAL BOX ── */
+    .legal-box {
+      max-height: 220px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: .875rem 1rem;
+      font-size: .8125rem;
+      color: var(--text-2);
+      line-height: 1.6;
+      margin-bottom: 1.125rem;
+      scroll-behavior: smooth;
+    }
+    .legal-box h3 {
+      font-size: .8125rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin: .75rem 0 .25rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .legal-box h3:first-child { margin-top: 0; }
+    .legal-box ul { padding-left: 1.125rem; margin: .25rem 0; }
+    .legal-box li { margin-bottom: .2rem; }
+    .legal-box a  { color: var(--brand); font-weight: 600; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(22,163,74,.35); }
+      70%  { box-shadow: 0 0 0 8px rgba(22,163,74,0); }
+      100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+    }
+    .screen-in  { animation: fadeUp .28s cubic-bezier(.16,1,.3,1) both; }
+    .msg-in     { animation: fadeIn .2s ease-out both; }
+
+    /* ── HEADER ── */
+    .app-header {
+      background: var(--brand);
+      color: #fff;
+      padding: .875rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    }
+    .app-header span { font-size: 1.0625rem; font-weight: 700; letter-spacing: -.015em; }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: .75rem 1.25rem .625rem;
+      display: flex;
+      align-items: flex-start;
+    }
+    .step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 13px; left: calc(50% + 14px);
+      width: calc(100% - 28px);
+      height: 2px;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .step.done:not(:last-child)::after  { background: var(--brand); }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .6875rem; font-weight: 700;
+      color: var(--text-3);
+      position: relative; z-index: 1;
+      transition: all .25s;
+    }
+    .step.active .step-dot {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+      animation: pulse-ring 1.6s ease-out infinite;
+    }
+    .step.done .step-dot {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+    .step-lbl {
+      font-size: .625rem;
+      font-weight: 600;
+      color: var(--text-3);
+      margin-top: 4px;
+      text-align: center;
+      white-space: nowrap;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+    .step.active .step-lbl, .step.done .step-lbl { color: var(--brand); }
+
+    /* ── BANNERS ── */
+    .banner {
+      padding: .5625rem 1rem;
+      font-size: .8125rem;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    /* ── GLOBAL STATUS ── */
+    #global-status { margin: .75rem 1rem 0; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+    }
+    .card + .card { margin-top: .75rem; }
+
+    /* ── SECTION LABEL ── */
+    .sect-lbl {
+      font-size: .6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--brand);
+      margin-bottom: .75rem;
+    }
+
+    /* ── FORM FIELDS ── */
+    .fld { display: flex; flex-direction: column; gap: .3125rem; }
+    .fld + .fld { margin-top: .75rem; }
+    .fld-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    @media (max-width: 340px) { .fld-row { grid-template-columns: 1fr; } }
+
+    .lbl {
+      font-size: .875rem;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+    .lbl .req { color: var(--error); margin-left: 2px; }
+    .lbl .opt { color: var(--text-3); font-weight: 400; font-size: .8rem; }
+
+    .inp {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      padding: .625rem .875rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-sm);
+      font-size: .9375rem;
+      font-family: inherit;
+      color: var(--text-1);
+      background: #fff;
+      transition: border-color .15s, box-shadow .15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .inp:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(22,163,74,.12);
+    }
+    .inp::placeholder { color: var(--text-3); }
+    select.inp { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; padding-right: 2.25rem; }
+
+    /* ── STATUS MESSAGES ── */
+    .smsg {
+      display: flex;
+      align-items: flex-start;
+      gap: .5rem;
+      padding: .75rem .875rem;
+      border-radius: var(--r-sm);
+      font-size: .875rem;
+      line-height: 1.5;
+    }
+    .smsg.info    { background: var(--info-bg);    color: var(--info);    border-left: 3px solid #3b82f6; }
+    .smsg.success { background: var(--success-bg); color: var(--success); border-left: 3px solid #22c55e; }
+    .smsg.warn    { background: var(--warn-bg);    color: var(--warn);    border-left: 3px solid #f59e0b; }
+    .smsg.error   { background: var(--error-bg);   color: var(--error);   border-left: 3px solid #ef4444; }
+    /* legacy class names used by showStatus() */
+    .status-msg        { display: flex; align-items: flex-start; gap: .5rem; padding: .75rem .875rem; border-radius: var(--r-sm); font-size: .875rem; line-height: 1.5; }
+    .status-info    { background: var(--info-bg);    color: var(--info);    border-left: 3px solid #3b82f6; }
+    .status-success { background: var(--success-bg); color: var(--success); border-left: 3px solid #22c55e; }
+    .status-warn    { background: var(--warn-bg);    color: var(--warn);    border-left: 3px solid #f59e0b; }
+    .status-error   { background: var(--error-bg);   color: var(--error);   border-left: 3px solid #ef4444; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      min-height: 48px;
+      padding: .625rem 1.25rem;
+      border-radius: var(--r-sm);
+      font-size: .9375rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: background .15s, box-shadow .15s, transform .1s;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active:not(:disabled) { transform: scale(.97); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(22,163,74,.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-dark);
+      box-shadow: 0 2px 8px rgba(22,163,74,.4);
+    }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text-1);
+      border: 1.5px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface); }
+    .btn-ghost-danger {
+      background: none;
+      color: var(--error);
+      border: 1.5px solid #fca5a5;
+      min-height: 48px;
+      border-radius: var(--r-sm);
+      font-size: .875rem;
+      font-weight: 600;
+      padding: .5rem 1rem;
+      cursor: pointer;
+      transition: background .15s;
+      font-family: inherit;
+    }
+    .btn-ghost-danger:hover:not(:disabled) { background: var(--error-bg); }
+
+    /* ── CHOICE CARDS (entry screen) ── */
+    .choice-card {
+      display: flex;
+      align-items: center;
+      gap: .875rem;
+      padding: 1rem 1.125rem;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--r);
+      cursor: pointer;
+      transition: border-color .15s, box-shadow .15s, transform .1s;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      box-shadow: var(--shadow-sm);
+    }
+    .choice-card:hover  { border-color: var(--brand); box-shadow: 0 2px 10px rgba(22,163,74,.15); }
+    .choice-card:active { transform: scale(.98); }
+    .choice-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--brand-100);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: var(--brand);
+    }
+    .choice-title { font-weight: 700; font-size: .9375rem; color: var(--text-1); }
+    .choice-sub   { font-size: .8125rem; color: var(--text-2); margin-top: 1px; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(140deg, #15803d 0%, #16a34a 55%, #22c55e 100%);
+      border-radius: var(--r-lg);
+      padding: 2.25rem 1.5rem 2rem;
+      text-align: center;
+      color: #fff;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 4px 20px rgba(21,128,61,.35);
+    }
+    .hero-icon {
+      width: 64px; height: 64px;
+      background: rgba(255,255,255,.18);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1rem;
+    }
+    .hero h1   { font-size: 1.625rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: .375rem; }
+    .hero p    { font-size: .9375rem; opacity: .88; line-height: 1.55; }
+
+    /* ── CONSENT CHECKBOX ── */
+    .consent-tick {
+      display: flex;
+      align-items: flex-start;
+      gap: .75rem;
+      background: var(--brand-50);
+      border: 1.5px solid var(--brand-200);
+      border-radius: var(--r-sm);
+      padding: .875rem;
+      cursor: pointer;
+    }
+    .consent-tick input[type=checkbox] {
+      width: 20px; height: 20px; min-width: 20px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      margin-top: 1px;
+    }
+    .consent-tick span {
+      font-size: .875rem;
+      color: #065f46;
+      font-weight: 500;
+      line-height: 1.55;
+    }
+
+    /* ── SIGNATURE CANVAS ── */
+    .sig-wrap {
+      background: #fafafa;
+      border: 1.5px dashed var(--border);
+      border-radius: var(--r-sm);
+      padding: .5rem;
+      transition: border-color .15s;
+    }
+    .sig-wrap.active { border-style: solid; border-color: var(--brand); }
+    canvas#consent-sig {
+      display: block;
+      width: 100%;
+      height: 180px;
+      cursor: crosshair;
+      background: #fff;
+      border-radius: 4px;
+      touch-action: none;
+    }
+    .sig-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: .5rem;
+    }
+    .sig-footer span { font-size: .75rem; color: var(--text-3); }
+    .btn-clear-sig {
+      background: none; border: none;
+      font-size: .75rem; color: var(--brand);
+      font-weight: 600; cursor: pointer;
+      padding: 0; font-family: inherit;
+    }
+    .btn-clear-sig:hover { text-decoration: underline; }
+
+    /* ── CV DROP ZONE ── */
+    .cv-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--r);
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      background: var(--surface);
+      display: block;
+    }
+    .cv-zone:hover { border-color: var(--brand); background: var(--brand-50); }
+
+    /* ── OUTCOME SCREENS ── */
+    .outcome-wrap {
+      text-align: center;
+      padding: 2.5rem 1.5rem;
+    }
+    .outcome-icon {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.25rem;
+    }
+    .outcome-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -.015em;
+      margin-bottom: .5rem;
+    }
+    .outcome-body {
+      font-size: .9375rem;
+      color: var(--text-2);
+      line-height: 1.6;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+
+    /* ── ID BADGE ── */
+    .id-badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: .25rem .625rem;
+      font-size: .75rem;
+      font-family: 'Courier New', monospace;
+      color: var(--text-2);
+    }
+
+    /* ── BACK BUTTON ── */
+    .btn-back {
+      background: none; border: none;
+      cursor: pointer;
+      padding: 4px;
+      color: var(--text-2);
+      display: flex; align-items: center;
+      border-radius: 6px;
+      transition: background .12s;
+    }
+    .btn-back:hover { background: var(--surface); }
+
+    /* ── MAIN CONTAINER ── */
+    main { max-width: 520px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+    /* Give the form a little more room on tablets/desktops so paired fields
+       (.fld-row) breathe, without letting single inputs get too wide to read. */
+    @media (min-width: 768px) { main { max-width: 660px; padding-left: 1.5rem; padding-right: 1.5rem; } }
+
+    /* ── SCREEN HEADERS ── */
+    .screen-head {
+      display: flex;
+      align-items: center;
+      gap: .625rem;
+      margin-bottom: 1.125rem;
+    }
+    .screen-head h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      flex: 1;
+    }
+
+    /* ── CV SELECTED FILE ROW ── */
+    #cv-file-selected {
+      display: flex;
+      align-items: center;
+      gap: .625rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: .75rem;
+      margin-top: .75rem;
+    }
+    #cv-file-selected.hidden { display: none !important; }
+
+    /* ── FORM STACK SPACING ── */
+    .form-stack { display: flex; flex-direction: column; gap: .875rem; }
+    .field-stack { display: flex; flex-direction: column; gap: .75rem; }
+
+    /* ═══════════════════════════════════════════════════════════════
+       HAPPY KOLLECT — brand rebrand + life
+       ═══════════════════════════════════════════════════════════════ */
+
+    /* Header → brand gradient + monogram */
+    .app-header {
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+      box-shadow: 0 4px 16px rgba(var(--brand-rgb), .35);
+    }
+    .brand-mark {
+      width: 34px; height: 34px; flex-shrink: 0;
+      background: #fff; color: var(--brand);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: .8125rem; letter-spacing: -.02em;
+      box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    }
+    .app-header .head-titles { display: flex; flex-direction: column; line-height: 1.15; }
+    .app-header .head-titles small {
+      font-size: .625rem; font-weight: 600; opacity: .82;
+      text-transform: uppercase; letter-spacing: .08em;
+    }
+
+    /* Hero → richer brand gradient with soft float */
+    .hero {
+      background: linear-gradient(140deg, #4F3DD4 0%, #5B45E8 50%, #7C3AED 100%);
+      box-shadow: 0 12px 32px rgba(var(--brand-rgb), .38);
+      position: relative; overflow: hidden;
+    }
+    .hero::after {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 80% -10%, rgba(255,255,255,.22), transparent 55%);
+      pointer-events: none;
+    }
+    .hero-icon { animation: floaty 4s ease-in-out infinite; }
+    @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    /* Brand pulse ring (redefine over the green original) */
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(var(--brand-rgb), .35); }
+      70%  { box-shadow: 0 0 0 8px rgba(var(--brand-rgb), 0); }
+      100% { box-shadow: 0 0 0 0 rgba(var(--brand-rgb), 0); }
+    }
+
+    /* Inputs / buttons / cards → brand-tinted depth */
+    .inp:focus { box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .15); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+      box-shadow: 0 2px 10px rgba(var(--brand-rgb), .35);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--brand-dark) 0%, #6d28d9 100%);
+      box-shadow: 0 4px 16px rgba(var(--brand-rgb), .45);
+      transform: translateY(-1px);
+    }
+    .choice-card:hover { box-shadow: 0 6px 18px rgba(var(--brand-rgb), .18); }
+    .choice-icon { background: var(--brand-100); color: var(--brand); }
+    .consent-tick span { color: #4338ca; }
+
+    /* Cards lift gently on hover; interactive cards feel alive */
+    .card { transition: box-shadow .2s ease, transform .2s ease; }
+    .form-stack > .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+    /* Section accent bar + lettered badge (happy-kollekt motif) */
+    .card.accent { border-top: 4px solid var(--brand); }
+    .card.accent-blue   { border-top: 4px solid var(--accent-blue); }
+    .card.accent-violet { border-top: 4px solid var(--accent-violet); }
+    .card.accent-green  { border-top: 4px solid var(--accent-green); }
+    .card.accent-amber  { border-top: 4px solid var(--accent-amber); }
+    .sect-lbl { display: flex; align-items: center; gap: .5rem; }
+    .sect-badge {
+      width: 22px; height: 22px; border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: .6875rem; font-weight: 800; color: #fff;
+      background: var(--brand); flex-shrink: 0;
+    }
+    .accent-blue   .sect-badge { background: var(--accent-blue); }
+    .accent-violet .sect-badge { background: var(--accent-violet); }
+    .accent-green  .sect-badge { background: var(--accent-green); }
+    .accent-amber  .sect-badge { background: var(--accent-amber); }
+
+    /* Staggered card entrance inside the info form */
+    .form-stack > .card { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
+    .form-stack > .card:nth-child(1) { animation-delay: .03s; }
+    .form-stack > .card:nth-child(2) { animation-delay: .08s; }
+    .form-stack > .card:nth-child(3) { animation-delay: .13s; }
+    .form-stack > .card:nth-child(4) { animation-delay: .18s; }
+    .form-stack > .card:nth-child(5) { animation-delay: .23s; }
+    .form-stack > .card:nth-child(6) { animation-delay: .28s; }
+    .form-stack > .card:nth-child(7) { animation-delay: .33s; }
+
+    /* Progress dots travel along the connector smoothly */
+    .step.done:not(:last-child)::after { background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+    .id-badge { background: var(--brand-50); border-color: var(--brand-200); color: var(--brand-dark); }
+
+    /* Visible keyboard focus (WCAG 2.4.7) — applies to every interactive element */
+    .btn:focus-visible,
+    .choice-card:focus-visible,
+    .btn-back:focus-visible,
+    .btn-clear-sig:focus-visible,
+    .btn-ghost-danger:focus-visible,
+    #cv-skip-btn:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid var(--brand-200);
+      outline-offset: 2px;
+    }
+    .inp:focus-visible { outline: none; } /* uses the brand box-shadow ring instead */
+    .consent-tick:focus-within {
+      outline: 3px solid var(--brand-200);
+      outline-offset: 2px;
+    }
+    .cv-zone:focus-within { border-color: var(--brand); background: var(--brand-50); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* ── TYPOGRAPHY + TOUCH REFRESH ── */
+    body {
+      font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.58;
+      text-rendering: optimizeLegibility;
+    }
+    h1, h2, h3,
+    .app-header span,
+    .btn,
+    .choice-title,
+    .sect-lbl,
+    .lbl,
+    .outcome-title {
+      font-family: 'Manrope', 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: 0;
+    }
+    .card {
+      border: 1px solid color-mix(in srgb, var(--border) 84%, white);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15,23,42,.055), 0 12px 28px rgba(15,23,42,.055);
+    }
+    .lbl {
+      font-size: .92rem;
+      font-weight: 650;
+    }
+    .inp {
+      min-height: 50px;
+      padding: .7rem .95rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      line-height: 1.35;
+      box-shadow: inset 0 1px 0 rgba(15,23,42,.02);
+    }
+    .inp:focus {
+      box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .15);
+    }
+    .btn {
+      min-height: 50px;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+    .choice-card {
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15,23,42,.055), 0 8px 22px rgba(15,23,42,.04);
+    }
+    .hero h1 {
+      letter-spacing: 0;
+    }
+    .hero p,
+    .outcome-body,
+    .legal-box,
+    .status-msg,
+    .smsg {
+      line-height: 1.62;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="app-header">
+  <div class="brand-mark" aria-hidden="true">HK</div>
+  <div class="head-titles">
+    <span>Happy Kollect</span>
+    <small>HAPPY Youth Employment</small>
+  </div>
+</header>
+
+<!-- ══ BANNERS ══ -->
+<div id="banner-offline" class="hidden banner" style="background:#fef3c7;color:#92400e;" role="alert">
+  You are offline. Submissions will be saved and sent when you reconnect.
+</div>
+<div id="banner-online" class="hidden banner" style="background:#d1fae5;color:#065f46;" role="status">
+  Back online — syncing your saved data…
+</div>
+
+<!-- ══ PROGRESS ══ -->
+<div id="app-progress" class="hidden progress-bar" aria-label="Registration progress" role="progressbar">
+  <div class="step" id="prog-1">
+    <div class="step-dot">1</div>
+    <div class="step-lbl">Consent</div>
+  </div>
+  <div class="step" id="prog-2">
+    <div class="step-dot">2</div>
+    <div class="step-lbl">Info</div>
+  </div>
+  <div class="step" id="prog-3">
+    <div class="step-dot">3</div>
+    <div class="step-lbl">Training</div>
+  </div>
+  <div class="step" id="prog-4">
+    <div class="step-dot">4</div>
+    <div class="step-lbl">CV</div>
+  </div>
+</div>
+
+<!-- ══ GLOBAL STATUS ══ -->
+<div id="global-status" class="status-msg hidden" role="alert"></div>
+
+<main>
+
+  <!-- ════ ENTRY ════ -->
+
+
+  <!-- ════ LOOKUP ════ -->
+
+
+<aside class="card" style="margin-bottom:1rem;" aria-label="Local draft">
+  <p id="draft-status" role="status">Your unfinished form stays in this browser tab.</p>
+  <div id="draft-controls"><label><input type="checkbox" id="persist-draft"> Keep this draft on this device for up to 24 hours</label>
+  <button type="button" id="discard-draft" class="btn btn-secondary">Discard draft</button>
+  </div>
+</aside>
+  <!-- ════ CONSENT ════ -->
+  <section id="screen-consent" class="hidden" aria-label="Programme consent">
+    <div class="card"><h2>HAPPY participant registration</h2>
+      <p>Complete your information below. No sign-in is needed.</p>
+      <div id="privacy-notice" style="white-space:pre-wrap;margin:1.25rem 0;">Loading the programme privacy notice…</div>
+      <form id="consent-form"><label><input id="consent-accepted" type="checkbox" required> I have read the privacy notice and agree to the programme processing described above.</label>
+        <div id="consent-status" class="status-msg hidden" role="alert"></div>
+        <button id="consent-submit" class="btn btn-primary" type="submit" disabled style="margin-top:1rem;">Continue</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ════ PARTICIPANT INFO ════ -->
+  <section id="screen-participant-info" class="hidden" aria-label="Participant information">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.875rem;gap:.5rem;">
+      <h2 style="font-size:1.125rem;font-weight:700;letter-spacing:-.01em;">Your Information</h2>
+      <span id="pi-participant-id" class="id-badge hidden" aria-label="Participant ID"></span>
+    </div>
+
+    <form id="pi-form" novalidate class="form-stack">
+
+      <!-- Personal Details -->
+      <div class="card accent-violet">
+        <div class="sect-lbl"><span class="sect-badge">A</span>Personal Details</div>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" for="pi-implementingPartner">Implementing Partner registering this participant</label>
+            <select id="pi-implementingPartner" class="inp">
+              <option value="">— Select —</option>
+              <option>TechnoServe</option>
+              <option>New Age</option>
+              <option>National Service Scheme</option>
+              <option>Ministry of Food &amp; Agriculture</option>
+              <option>MIDA</option>
+              <option>Jobberman</option>
+              <option>Ghana Enterprise Agency</option>
+              <option>Catholic Relief Services</option>
+              <option>AIL</option>
+            </select>
+          </div>
+          <div class="fld-row">
+            <div class="fld">
+              <label class="lbl" for="pi-firstName">First Name <span class="req">*</span></label>
+              <input id="pi-firstName" class="inp" type="text" required autocomplete="given-name" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="pi-surname">Surname <span class="req">*</span></label>
+              <input id="pi-surname" class="inp" type="text" required autocomplete="family-name" />
+            </div>
+          </div>
+          <div class="fld-row">
+            <div class="fld">
+              <label class="lbl" for="pi-otherNames">Other Names</label>
+              <input id="pi-otherNames" class="inp" type="text" autocomplete="additional-name" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="pi-preferredName">Preferred Name</label>
+              <input id="pi-preferredName" class="inp" type="text" />
+            </div>
+          </div>
+          <div class="fld-row">
+            <div class="fld">
+              <label class="lbl" for="pi-sex">Sex <span class="req">*</span></label>
+              <select id="pi-sex" class="inp" required>
+                <option value="">— Select —</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Prefer not to say</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label class="lbl" for="pi-dob">Date of Birth <span class="req">*</span></label>
+              <input id="pi-dob" class="inp" type="date" required />
+            </div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-participantTypeSupport">Participant type — support category</label>
+            <select id="pi-participantTypeSupport" class="inp">
+              <option value="">— Select —</option>
+              <option>Individual</option>
+              <option>Casual Worker</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact -->
+      <div class="card accent-blue">
+        <div class="sect-lbl"><span class="sect-badge">B</span>Contact</div>
+        <div class="field-stack">
+          <div class="fld-row">
+            <div class="fld">
+              <label class="lbl" for="pi-telephone">Primary Phone Number <span class="req">*</span></label>
+              <input id="pi-telephone" class="inp" type="tel" required autocomplete="tel" placeholder="0244 000 000" inputmode="numeric" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="pi-secondaryPhone">Secondary Phone Number</label>
+              <input id="pi-secondaryPhone" class="inp" type="tel" autocomplete="tel" placeholder="0244 000 000" inputmode="numeric" />
+            </div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-email">Email Address</label>
+            <input id="pi-email" class="inp" type="email" autocomplete="email" />
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-homeAddress">Home Address</label>
+            <input id="pi-homeAddress" class="inp" type="text" />
+          </div>
+          <div class="fld-row">
+            <div class="fld">
+              <label class="lbl" for="pi-referralPhone">Referral's Phone Number</label>
+              <input id="pi-referralPhone" class="inp" type="tel" placeholder="0244 000 000" inputmode="numeric" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="pi-referralRelationship">Referral's Relationship</label>
+              <select id="pi-referralRelationship" class="inp">
+                <option value="">— Select —</option>
+                <option>Son</option><option>Daughter</option><option>Nephew</option><option>Niece</option>
+                <option>Grandson</option><option>Granddaughter</option><option>Mother</option><option>Father</option>
+                <option>Adopted</option><option>Spouse</option><option>Husband</option><option>Wife</option>
+                <option>Sister</option><option>Brother</option><option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-guarantorName">Guarantor's Full Name</label>
+            <input id="pi-guarantorName" class="inp" type="text" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Identification -->
+      <div class="card accent">
+        <div class="sect-lbl"><span class="sect-badge">C</span>Identification</div>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" for="pi-idType">ID Type</label>
+            <select id="pi-idType" class="inp" onchange="toggleIdFields()">
+              <option value="">— Select —</option>
+              <option>National ID</option>
+              <option>Ghana Card</option>
+              <option>Voter's ID</option>
+            </select>
+          </div>
+          <div id="pi-ghana-card-group" class="fld hidden">
+            <label class="lbl" for="pi-ghanaCardId">Ghana Card Number</label>
+            <input id="pi-ghanaCardId" class="inp" type="text" placeholder="GHA-000000000-0" />
+          </div>
+          <div id="pi-voter-id-group" class="fld hidden">
+            <label class="lbl" for="pi-voterId">Voter ID Number</label>
+            <input id="pi-voterId" class="inp" type="text" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="card accent-green">
+        <div class="sect-lbl"><span class="sect-badge">D</span>Location</div>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" for="pi-region">Region <span class="req">*</span></label>
+            <select id="pi-region" class="inp" required></select>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-district">District</label>
+            <select id="pi-district" class="inp"></select>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-community">Community</label>
+            <input id="pi-community" class="inp" type="text" />
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-locationStatus">Area Type</label>
+            <select id="pi-locationStatus" class="inp">
+              <option value="">— Select —</option>
+              <option>Urban</option>
+              <option>Peri-Urban</option>
+              <option>Rural</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Education & Employment -->
+      <div class="card accent-amber">
+        <div class="sect-lbl"><span class="sect-badge">E</span>Education &amp; Employment</div>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" for="pi-educationLevel">Highest Education Level <span class="req">*</span></label>
+            <select id="pi-educationLevel" class="inp" required>
+              <option value="">— Select —</option>
+              <option>No formal education</option>
+              <option>Primary</option>
+              <option>JHS / Middle School</option>
+              <option>SHS / Secondary</option>
+              <option>Vocational / Technical</option>
+              <option>Diploma / HND</option>
+              <option>Bachelor's Degree</option>
+              <option>Master's Degree or higher</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-employmentStatus">Employment Status <span class="req">*</span></label>
+            <select id="pi-employmentStatus" class="inp" required onchange="onEmploymentStatusChange()">
+              <option value="">— Select —</option>
+              <option>Unemployed</option>
+              <option>Self-employed</option>
+              <option>Employed part-time</option>
+              <option>Employed full-time</option>
+              <option>Student</option>
+              <option>Apprentice / Trainee</option>
+            </select>
+          </div>
+          <div class="fld hidden" id="pi-occupation-group">
+            <label class="lbl" id="pi-currentOccupation-label" for="pi-currentOccupation">Current Occupation</label>
+            <input id="pi-currentOccupation" class="inp" type="text" />
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-activeStudent">Currently an active student?</label>
+            <select id="pi-activeStudent" class="inp">
+              <option value="">— Select —</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sector & Job Interest / Work (label adapts to employment status) -->
+      <div class="card accent-blue">
+        <div class="sect-lbl"><span class="sect-badge">F</span><span id="pi-sector-section-title">Sector &amp; Job Interest</span></div>
+        <p id="pi-sector-hint" class="hidden" style="font-size:.8125rem;color:var(--text-2);margin-bottom:.75rem;line-height:1.45;"></p>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" id="pi-sector-label" for="pi-sector">Sector</label>
+            <select id="pi-sector" class="inp"></select>
+          </div>
+          <div class="fld">
+            <label class="lbl" id="pi-industry-label" for="pi-industry">Industry</label>
+            <select id="pi-industry" class="inp"></select>
+          </div>
+          <div class="fld">
+            <label class="lbl" id="pi-jobRole-label" for="pi-jobRole">Job Role</label>
+            <select id="pi-jobRole" class="inp"></select>
+          </div>
+          <!-- Current-work details: shown only when employment status = employed/self-employed/trainee -->
+          <div id="pi-current-work-group" class="hidden">
+            <div class="field-stack">
+              <div class="fld">
+                <label class="lbl" for="pi-monthlyIncome">Monthly Income (GH₵)</label>
+                <select id="pi-monthlyIncome" class="inp">
+                  <option value="">— Select —</option>
+                  <option>None</option>
+                  <option>1 - 200</option>
+                  <option>201 - 500</option>
+                  <option>501 - 700</option>
+                  <option>701 - 1000</option>
+                  <option>1001 - 1200</option>
+                  <option>1201 - 1500</option>
+                  <option>1501 - 1700</option>
+                  <option>1701 - 2000</option>
+                  <option>Above 2000</option>
+                  <option>Prefer not to say</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="pi-incomeFrequency">How often do you earn this?</label>
+                <select id="pi-incomeFrequency" class="inp">
+                  <option value="">— Select —</option>
+                  <option>Daily</option>
+                  <option>Weekly</option>
+                  <option>Monthly</option>
+                  <option>Seasonal</option>
+                  <option>Irregular</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="pi-baselineEmploymentType">Employment Type</label>
+                <select id="pi-baselineEmploymentType" class="inp">
+                  <option value="">— Select —</option>
+                  <option>Wage</option>
+                  <option>Self</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="pi-workRegion">Region of Work</label>
+                <select id="pi-workRegion" class="inp"></select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="pi-workDistrict">District of Work</label>
+                <select id="pi-workDistrict" class="inp"></select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="pi-workCommunity">Community of Work</label>
+                <input id="pi-workCommunity" class="inp" type="text" />
+              </div>
+              <div class="fld">
+                <label class="lbl" for="pi-workLocationStatus">Work Area Type</label>
+                <select id="pi-workLocationStatus" class="inp">
+                  <option value="">— Select —</option>
+                  <option>Urban</option>
+                  <option>Peri-Urban</option>
+                  <option>Rural</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Special Status -->
+      <div class="card accent-violet">
+        <div class="sect-lbl"><span class="sect-badge">G</span>Special Status</div>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" for="pi-disabilityStatus">Disability Status</label>
+            <select id="pi-disabilityStatus" class="inp" onchange="toggleDisabilityField()">
+              <option value="">— Select —</option>
+              <option>No</option>
+              <option>Yes</option>
+              <option>Prefer not to say</option>
+            </select>
+          </div>
+          <div id="pi-disability-specify-group" class="fld hidden">
+            <label class="lbl" for="pi-disabilitySpecify">Type of Disability</label>
+            <select id="pi-disabilitySpecify" class="inp">
+              <option value="">— Select —</option>
+              <option>Hearing</option>
+              <option>Visual</option>
+              <option>Speech</option>
+              <option>Physical or Mobility</option>
+              <option>Albinism</option>
+              <option>Intellectual</option>
+              <option>Invisible or Hidden</option>
+              <option>Multiple</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-refugeeStatus">Refugee Status</label>
+            <select id="pi-refugeeStatus" class="inp" onchange="onRefugeeChange()">
+              <option value="">— Select —</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+          </div>
+          <div id="pi-nationality-group" class="fld hidden">
+            <label class="lbl" for="pi-nationality">Nationality (country of origin)</label>
+            <input id="pi-nationality" class="inp" type="text" placeholder="e.g. Congolese" />
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-displacementStatus">Internally Displaced Person (IDP) Status</label>
+            <select id="pi-displacementStatus" class="inp">
+              <option value="">— Select —</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label class="lbl" for="pi-hostCommunity">Does your community host refugees or displaced persons?</label>
+            <select id="pi-hostCommunity" class="inp">
+              <option value="">— Select —</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="pi-status" class="status-msg hidden" role="alert"></div>
+
+      <div style="display:flex;gap:.75rem;padding-bottom:.5rem;">
+
+        <button type="submit" id="pi-submit" class="btn btn-primary" style="flex:1;font-size:1rem;">
+          Save &amp; Continue
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ════ CAPACITY BUILDING ════ -->
+  <section id="screen-capacity-building" class="hidden" aria-label="Training and capacity building">
+    <div class="card">
+      <h2 style="font-size:1.125rem;font-weight:700;margin-bottom:.25rem;">Training &amp; Capacity Building</h2>
+      <p style="font-size:.875rem;color:var(--text-2);margin-bottom:1.25rem;line-height:1.5;">Tell us about any training you've received through HAPPY partners.</p>
+
+      <form id="cb-form" novalidate>
+        <div class="field-stack">
+          <div class="fld">
+            <label class="lbl" for="cb-trainedByPartner">Received training from a HAPPY partner? <span class="req">*</span></label>
+            <select id="cb-trainedByPartner" class="inp" required onchange="toggleCapacityFields()">
+              <option value="">— Select —</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </div>
+
+          <div id="cb-training-fields" style="display:none;flex-direction:column;gap:.75rem;">
+            <div class="fld-row">
+              <div class="fld">
+                <label class="lbl" for="cb-trainingStartDate">Start Date</label>
+                <input id="cb-trainingStartDate" class="inp" type="date" />
+              </div>
+              <div class="fld">
+                <label class="lbl" for="cb-trainingEndDate">End Date</label>
+                <input id="cb-trainingEndDate" class="inp" type="date" />
+              </div>
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-trainingLocation">Training Location</label>
+              <input id="cb-trainingLocation" class="inp" type="text" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-trainingMode">Training Mode</label>
+              <select id="cb-trainingMode" class="inp" onchange="toggleVirtualPlatform()">
+                <option value="">— Select —</option>
+                <option>In-person</option>
+                <option>Virtual</option>
+                <option>Blended</option>
+              </select>
+            </div>
+            <div id="cb-virtual-group" class="fld hidden">
+              <label class="lbl" for="cb-virtualPlatform">Virtual Platform</label>
+              <input id="cb-virtualPlatform" class="inp" type="text" placeholder="e.g. Zoom, Google Meet" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-trainingPartner">Training Partner / Organisation</label>
+              <input id="cb-trainingPartner" class="inp" type="text" />
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-completionStatus">Completion Status</label>
+              <select id="cb-completionStatus" class="inp">
+                <option value="">— Select —</option>
+                <option>Completed</option>
+                <option>In Progress</option>
+                <option>Did not complete</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-certificateIssued">Certificate Issued?</label>
+              <select id="cb-certificateIssued" class="inp">
+                <option value="">— Select —</option>
+                <option>Yes</option>
+                <option>No</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label class="lbl">Training courses attended</label>
+              <div id="cb-modules-group" class="field-stack" style="gap:.4rem;">
+                <label class="cb-module"><input type="checkbox" class="cb-module-cb" value="Soft Skills Training" /> Soft Skills Training</label>
+                <label class="cb-module"><input type="checkbox" class="cb-module-cb" value="Employability &amp; Career Essentials Training" /> Employability &amp; Career Essentials Training</label>
+                <label class="cb-module"><input type="checkbox" class="cb-module-cb" value="Customer Service &amp; Hospitality Training" /> Customer Service &amp; Hospitality Training</label>
+                <label class="cb-module"><input type="checkbox" class="cb-module-cb" value="General Customer Service Training" /> General Customer Service Training</label>
+                <label class="cb-module"><input type="checkbox" class="cb-module-cb" value="Digital Literacy Training" /> Digital Literacy Training</label>
+                <label class="cb-module"><input type="checkbox" class="cb-module-cb" value="Small Business Entrepreneurship Course" /> Small Business Entrepreneurship Course</label>
+              </div>
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-digitalSkills">IT / Digital skills covered</label>
+              <select id="cb-digitalSkills" class="inp">
+                <option value="">— Select —</option>
+                <option>Coding for Front-End Development (COFED)</option>
+                <option>HAPPYTech Ambassador</option>
+                <option>e-agripreneurship</option>
+                <option>None</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-trainerType">Type of Trainer</label>
+              <select id="cb-trainerType" class="inp">
+                <option value="">— Select —</option>
+                <option>Internal</option>
+                <option>Partner</option>
+                <option>Both</option>
+              </select>
+            </div>
+            <div class="fld-row">
+              <div class="fld">
+                <label class="lbl" for="cb-trainingSector">Sector the training relates to</label>
+                <select id="cb-trainingSector" class="inp" onchange="onTrainingSectorChange()">
+                  <option value="">— Select —</option>
+                  <option>Agriculture</option>
+                  <option>Non-Agriculture</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="cb-trainingIndustry">Industry / value chain</label>
+                <select id="cb-trainingIndustry" class="inp"></select>
+              </div>
+            </div>
+            <div class="fld">
+              <label class="lbl" for="cb-trainingJobRole">Job role the training targets</label>
+              <input id="cb-trainingJobRole" class="inp" type="text" />
+            </div>
+            <div class="fld-row">
+              <div class="fld">
+                <label class="lbl" for="cb-trainingRegion">Training Region</label>
+                <select id="cb-trainingRegion" class="inp"></select>
+              </div>
+              <div class="fld">
+                <label class="lbl" for="cb-trainingDistrict">Training District</label>
+                <select id="cb-trainingDistrict" class="inp"></select>
+              </div>
+            </div>
+            <div class="fld-row">
+              <div class="fld">
+                <label class="lbl" for="cb-trainingCommunity">Training Community</label>
+                <input id="cb-trainingCommunity" class="inp" type="text" />
+              </div>
+              <div class="fld">
+                <label class="lbl" for="cb-trainingLocationStatus">Training Area Type</label>
+                <select id="cb-trainingLocationStatus" class="inp">
+                  <option value="">— Select —</option>
+                  <option>Urban</option>
+                  <option>Peri-Urban</option>
+                  <option>Rural</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="cb-status" class="status-msg hidden" style="margin-top:1rem;" role="alert"></div>
+
+        <button type="submit" id="cb-submit" class="btn btn-primary" style="width:100%;margin-top:1.25rem;font-size:1rem;">
+          Save &amp; Continue
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ════ CV UPLOAD ════ -->
+  <section id="screen-cv-upload" class="hidden" aria-label="CV upload">
+    <div class="card">
+      <h2 style="font-size:1.125rem;font-weight:700;margin-bottom:.25rem;">Upload Your CV</h2>
+      <p id="cv-status-message" style="font-size:.875rem;color:var(--text-2);margin-bottom:1.25rem;line-height:1.5;">
+        Upload your CV to help us match you with the right opportunities.
+      </p>
+
+      <div id="cv-already-uploaded" class="hidden smsg success" style="margin-bottom:1rem;" role="status">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        Your CV has already been uploaded. You can replace it by uploading a new file.
+      </div>
+
+      <div id="cv-upload-form">
+        <label class="cv-zone" for="cv-file-input">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto .75rem;" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <div style="font-weight:600;font-size:.9375rem;color:var(--text-1);margin-bottom:.25rem;">Tap to select your CV</div>
+          <div style="font-size:.8125rem;color:var(--text-3);">PDF or Word document · Max 10 MB</div>
+          <input id="cv-file-input" type="file" style="display:none;" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Select CV file" />
+        </label>
+
+        <div id="cv-file-selected" class="hidden">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span id="cv-file-name" style="font-size:.875rem;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        </div>
+
+        <button type="button" id="cv-review-btn" class="btn btn-primary" style="margin-top:1rem;">Review registration</button>
+        <div id="cv-status" class="status-msg hidden" style="margin-top:.75rem;" role="alert"></div>
+      </div>
+
+      <div style="margin-top:1.25rem;padding-top:1.125rem;border-top:1px solid var(--border);">
+        <p style="font-size:.8125rem;color:var(--text-3);margin-bottom:.5rem;">Don't have a CV with you right now?</p>
+        <button id="cv-skip-btn" style="background:none;border:none;cursor:pointer;font-size:.875rem;color:var(--brand);font-weight:600;padding:0;font-family:inherit;">
+          Continue without a CV
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-review" class="hidden" aria-label="Review registration">
+    <div class="card"><h2>Review your registration</h2>
+      <p id="review-details" style="white-space:pre-wrap;margin:1rem 0;"></p>
+      <p>Check your information before submitting. The HAPPY team will review it and contact you about next steps.</p>
+      <div id="review-status" class="status-msg hidden" role="alert"></div>
+      <button id="review-edit" type="button" class="btn btn-secondary">Edit information</button>
+      <button id="intake-submit" type="button" class="btn btn-primary">Submit registration</button>
+    </div>
+  </section>
+
+  <!-- ════ AWAITING ════ -->
+  <section id="screen-awaiting" class="hidden" aria-label="Profile under review">
+    <div class="card outcome-wrap">
+      <div class="outcome-icon" style="background:#fef3c7;" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <h2 class="outcome-title">Almost There!</h2>
+      <p id="awaiting-message" class="outcome-body">
+        Your profile is under review. Our team will contact you about the next steps.
+      </p>
+    </div>
+  </section>
+
+  <!-- ════ COMPLETE ════ -->
+  <section id="screen-complete" class="hidden" aria-label="Registration received">
+    <div class="card outcome-wrap">
+      <div class="outcome-icon" style="background:var(--brand-100);" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <h2 class="outcome-title">Registration received</h2>
+      <p class="outcome-body" style="margin-bottom:.75rem;">
+        <strong id="complete-name">Thank you for submitting your information.</strong><br />
+        The HAPPY team will review your registration. Keep this reference for enquiries.
+      </p>
+      <div id="complete-participant-id" class="id-badge" style="display:inline-flex;margin-bottom:1rem;"></div>
+      <p class="outcome-body">Contact the HAPPY team if your information changes.</p>
+    </div>
+  </section>
+
+  <!-- ════ WITHDRAWN ════ -->
+
+
+  <!-- ════ TOKEN INVALID ════ -->
+
+
+</main>
+
+<footer style="text-align:center;font-size:.75rem;color:var(--text-3);padding:1.5rem 1rem 2.5rem;">
+  HAPPY Youth Employment Programme &copy; 2026
+</footer>
+
+<!-- ── SCRIPTS ── -->
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+
+<script src="js/intake-contract.js"></script>
+<script src="js/router.js"></script>
+<script src="js/form-controls.js"></script>
+<script src="js/public-intake.js"></script>
+
+<script>
+// ── Toast notification ──
+let _toastTimer = null;
+function showToast(message, type, durationMs) {
+  const el  = document.getElementById('toast');
+  const msg = document.getElementById('toast-message');
+  const ico = document.getElementById('toast-icon');
+  if (!el || !msg) return;
+  const icons = { success: '✓', error: '✕', info: 'ℹ', warn: '⚠' };
+  const t = type || 'info';
+  el.className = 'toast t-' + t;
+  ico.textContent = icons[t] || '';
+  msg.textContent = message;
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.classList.add('hidden'); }, durationMs || 3500);
+}
+
+// ── Patch showStatus to also trigger toast for key events ──
+const _origShowStatus = window.showStatus || showStatus;
+window.showStatus = function(id, message, type) {
+  _origShowStatus(id, message, type);
+  // Mirror success and error statuses as toast (avoids duplicate for inline messages)
+  if (message && (type === 'success')) showToast(message, 'success');
+};
+
+// ── Slide-down helper: reveal element with animation ──
+function revealEl(id, show) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (show) {
+    el.classList.remove('hidden');
+    el.classList.add('slide-down');
+    el.addEventListener('animationend', () => el.classList.remove('slide-down'), { once: true });
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+// ── Toggle helpers ──
+
+function toggleIdFields() {
+  const v = $('pi-idType')?.value || '';
+  // The Ghana Card is Ghana's national ID, so both map to the GHA-format field.
+  revealEl('pi-ghana-card-group', v === 'Ghana Card' || v === 'National ID');
+  revealEl('pi-voter-id-group',   v === "Voter's ID");
+}
+function toggleDisabilityField() {
+  revealEl('pi-disability-specify-group', $('pi-disabilityStatus')?.value === 'Yes');
+}
+function toggleCapacityFields() {
+  const el = $('cb-training-fields');
+  if (!el) return;
+  const show = $('cb-trainedByPartner')?.value === 'Yes';
+  if (show) {
+    el.style.display = 'flex';
+    el.classList.add('slide-down');
+    el.addEventListener('animationend', () => el.classList.remove('slide-down'), { once: true });
+  } else {
+    el.style.display = 'none';
+  }
+}
+function toggleVirtualPlatform() {
+  revealEl('cb-virtual-group', $('cb-trainingMode')?.value === 'Virtual');
+}
+
+// ── DOB max date ──
+const _dob = document.getElementById('pi-dob');
+if (_dob) _dob.max = new Date().toISOString().split('T')[0];
+
+// ── Progress bar ──
+const PROG_SCREEN = {
+  'screen-consent': 1,
+  'screen-participant-info': 2,
+  'screen-capacity-building': 3,
+  'screen-cv-upload': 4,
+  'screen-awaiting': 4,
+  'screen-complete': 4,
+};
+
+function updateProgress(screenId) {
+  const bar = $('app-progress');
+  const step = PROG_SCREEN[screenId];
+  if (!step || !bar) {
+    if (bar) bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  for (let i = 1; i <= 4; i++) {
+    const el = $('prog-' + i);
+    if (!el) continue;
+    el.classList.remove('active', 'done');
+    const dot = el.querySelector('.step-dot');
+    if (i < step) {
+      el.classList.add('done');
+      if (dot) dot.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    } else {
+      if (i === step) el.classList.add('active');
+      if (dot) dot.textContent = i;
+    }
+  }
+}
+
+// ── Wrap showScreen to animate + update progress ──
+const _origShowScreen = showScreen;
+window.showScreen = function(id) {
+  _origShowScreen(id);
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('screen-in'); el.addEventListener('animationend', () => el.classList.remove('screen-in'), { once: true }); }
+  updateProgress(id);
+};
+
+// ── Toast on key stage transitions ──
+const STAGE_TOASTS = {
+  participant_information: { msg: 'Consent submitted! Complete your profile below.', type: 'success' },
+  capacity_building:       { msg: 'Profile saved! Tell us about your training.', type: 'success' },
+  cv_upload:               { msg: 'Training saved! Now upload your CV.', type: 'success' },
+  cv_parsing:              { msg: 'CV uploaded successfully.', type: 'success' },
+  completed:               { msg: 'Registration complete! Welcome to HAPPY.', type: 'success' },
+};
+
+// ── Wrap routeToStage to animate + update progress ──
+const _origRouteToStage = routeToStage;
+window.routeToStage = function(stage, participant) {
+  _origRouteToStage(stage, participant);
+  const t = STAGE_TOASTS[stage];
+  if (t) setTimeout(() => showToast(t.msg, t.type), 200);
+  const stageToScreen = {
+    consent: 'screen-consent',
+    participant_information: 'screen-participant-info',
+    capacity_building: 'screen-capacity-building',
+    cv_upload: 'screen-cv-upload',
+    cv_parsing: 'screen-awaiting',
+    job_matching: 'screen-awaiting',
+    job_placement: 'screen-awaiting',
+    outcome_tracking: 'screen-awaiting',
+    completed: 'screen-complete',
+    withdrawn: 'screen-withdrawn',
+    archived: 'screen-awaiting',
+  };
+  const sid = stageToScreen[stage] || 'screen-entry';
+  const el = document.getElementById(sid);
+  if (el && !el.classList.contains('hidden')) {
+    el.classList.add('screen-in');
+    el.addEventListener('animationend', () => el.classList.remove('screen-in'), { once: true });
+  }
+  updateProgress(sid);
+};
+
+// ── Signature canvas — visual feedback on wrap ──
+const _sigWrap = document.getElementById('sig-wrap');
+const _sigCanvas = document.getElementById('consent-sig');
+if (_sigCanvas && _sigWrap) {
+  ['mousedown', 'touchstart'].forEach(evt => {
+    _sigCanvas.addEventListener(evt, () => _sigWrap.classList.add('active'), { passive: true });
+  });
+  const _clearBtn = document.getElementById('clear-sig');
+  if (_clearBtn) _clearBtn.addEventListener('click', () => _sigWrap.classList.remove('active'));
+}
+
+// ── Participant ID badge visibility ──
+const _origSetText = window.setText || setText;
+window.setText = function(id, text) {
+  _origSetText(id, text);
+  if (id === 'pi-participant-id') {
+    const b = document.getElementById('pi-participant-id');
+    if (b) { b.textContent = text; b.classList.toggle('hidden', !text); }
+  }
+};
+</script>
+
+<!-- ── TOAST ── -->
+<div id="toast" class="toast hidden" role="alert" aria-live="polite">
+  <span id="toast-icon" aria-hidden="true"></span>
+  <span id="toast-message"></span>
+</div>
+
+
+</body>
+</html>
