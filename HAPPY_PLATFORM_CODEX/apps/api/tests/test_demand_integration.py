@@ -906,3 +906,117 @@ def test_requirement_options_list_values_in_use_most_common_first(db):
     # Aggregate values only: nothing that identifies a participant.
     assert "Synthetic" not in options.text and "OPT-" not in options.text
     assert TestClient(app).get("/api/v1/demand/requirement-options").status_code == 401
+
+
+def test_interactions_log_next_steps_and_order_my_follow_ups(db):
+    from datetime import UTC, datetime, timedelta
+
+    client, user = login(db)
+    later = create_employer(client, name="Synthetic Later Follow-up")
+    sooner = create_employer(client, name="Synthetic Sooner Follow-up")
+    contact = client.post(
+        f"/api/v1/organizations/{sooner['id']}/contacts",
+        json={"full_name": "Synthetic HR Lead", "phone_raw": "0241234567", "is_primary": True},
+    )
+    assert contact.status_code == 201, contact.text
+    partnership = client.get(f"/api/v1/organizations/{sooner['id']}/partnership").json()
+    soon = datetime.now(UTC) + timedelta(days=1)
+
+    logged = client.post(
+        f"/api/v1/organizations/{sooner['id']}/interactions",
+        json={
+            "interaction_type": "CALL",
+            "summary": "Discussed three retail openings for March.",
+            "outcome": "POSITIVE",
+            "contact_id": contact.json()["id"],
+            "next_action": "Send shortlist",
+            "next_action_due_at": soon.isoformat(),
+            "partnership_version": partnership["version"],
+        },
+    )
+    assert logged.status_code == 201, logged.text
+    body = logged.json()
+    assert body["contact_name"] == "Synthetic HR Lead" and body["created_by_name"]
+    assert body["partnership"]["next_action"] == "Send shortlist"
+    assert body["partnership"]["owner_id"] == str(user.id)
+
+    # The stale partnership version is refused and nothing is logged.
+    stale = client.post(
+        f"/api/v1/organizations/{sooner['id']}/interactions",
+        json={
+            "interaction_type": "NOTE",
+            "summary": "Should not save.",
+            "next_action": "Stale",
+            "partnership_version": partnership["version"],
+        },
+    )
+    assert stale.status_code == 409
+    future = client.post(
+        f"/api/v1/organizations/{sooner['id']}/interactions",
+        json={
+            "interaction_type": "MEETING",
+            "summary": "Not yet happened.",
+            "occurred_at": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
+        },
+    )
+    assert future.status_code == 422
+    elsewhere = client.post(
+        f"/api/v1/organizations/{later['id']}/interactions",
+        json={
+            "interaction_type": "CALL",
+            "summary": "Wrong contact.",
+            "contact_id": contact.json()["id"],
+        },
+    )
+    assert elsewhere.status_code == 422
+
+    earlier = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+    assert (
+        client.post(
+            f"/api/v1/organizations/{sooner['id']}/interactions",
+            json={"interaction_type": "VISIT", "summary": "Site visit.", "occurred_at": earlier},
+        ).status_code
+        == 201
+    )
+    first = client.get(
+        f"/api/v1/organizations/{sooner['id']}/interactions", params={"limit": 1}
+    ).json()
+    assert first["items"][0]["interaction_type"] == "CALL"
+    second = client.get(
+        f"/api/v1/organizations/{sooner['id']}/interactions",
+        params={"limit": 1, "cursor": first["next_cursor"]},
+    ).json()
+    assert second["items"][0]["interaction_type"] == "VISIT" and not second["next_cursor"]
+
+    later_partnership = client.get(f"/api/v1/organizations/{later['id']}/partnership").json()
+    assert (
+        client.post(
+            f"/api/v1/organizations/{later['id']}/interactions",
+            json={
+                "interaction_type": "EMAIL",
+                "summary": "Sent programme brochure.",
+                "next_action": "Check brochure reply",
+                "next_action_due_at": (soon + timedelta(days=5)).isoformat(),
+                "partnership_version": later_partnership["version"],
+            },
+        ).status_code
+        == 201
+    )
+    work = client.get("/api/v1/demand/my-work").json()["items"]
+    assert [row["organization_name"] for row in work[:2]] == [
+        "Synthetic Sooner Follow-up",
+        "Synthetic Later Follow-up",
+    ]
+    assert work[0]["last_contact_at"] and work[0]["contact"]["full_name"] == "Synthetic HR Lead"
+    assert work[1]["contact"] is None
+
+    viewer, _ = login(db, "MATCHING")
+    assert viewer.get(f"/api/v1/organizations/{sooner['id']}/interactions").status_code == 200
+    denied = viewer.post(
+        f"/api/v1/organizations/{sooner['id']}/interactions",
+        json={"interaction_type": "NOTE", "summary": "No edit permission."},
+    )
+    assert denied.status_code == 403
+    assert db.scalar(
+        select(AuditEvent).where(AuditEvent.event_code == "organization.interaction_logged")
+    )

@@ -211,3 +211,23 @@ def json_value(value: Any) -> Any:
     if isinstance(value, datetime | date):
         return value.isoformat()
     return value
+
+
+class InteractionCreate(Input):
+    interaction_type: Literal["CALL", "MEETING", "VISIT", "EMAIL", "NOTE"]
+    occurred_at: AwareDatetime | None = None
+    summary: Text
+    outcome: Literal["POSITIVE", "NEUTRAL", "NEGATIVE", "NO_RESPONSE"] | None = None
+    contact_id: UUID | None = None
+    # Optionally set the partnership's next step in the same action.
+    next_action: Annotated[str, Field(min_length=1, max_length=500)] | None = None
+    next_action_due_at: AwareDatetime | None = None
+    partnership_version: int | None = None
+
+    @model_validator(mode="after")
+    def follow_up(self) -> Self:
+        if self.next_action_due_at and not self.next_action:
+            raise ValueError("A due date needs a next step.")
+        if self.next_action and self.partnership_version is None:
+            raise ValueError("Setting a next step needs the partnership version.")
+        return self

@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Archive,
+  MessageSquarePlus,
+  Phone,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -32,6 +34,11 @@ import {
   vacancyFields,
 } from "@/lib/demand";
 import { DemandForm, Editor } from "./demand-form";
+import {
+  InteractionTimeline,
+  LogInteraction,
+  sinceLabel,
+} from "./interaction-log";
 import {
   describeRequirement,
   importanceLabel,
@@ -341,7 +348,7 @@ export function DemandWorkspace({
           onEmployer={(id) => open("employers", id)}
         />
       ) : screen === "work" ? (
-        <MyWork onOpen={(id) => open("employers", id)} />
+        <MyWork user={user} onOpen={(id) => open("employers", id)} />
       ) : (
         <RecordList
           key={screen + JSON.stringify(filters)}
@@ -443,7 +450,10 @@ function Attention({ onOpen }: { onOpen: (id: string) => void }) {
     </>
   );
 }
-function MyWork({ onOpen }: { onOpen: (id: string) => void }) {
+function MyWork({ user, onOpen }: { user: Me; onOpen: (id: string) => void }) {
+  const client = useQueryClient();
+  const [logging, setLogging] = useState<DemandRecord | null>(null);
+  const canLog = user.permissions.includes("partnership:edit");
   const query = useQuery({
     queryKey: ["demand", "work"],
     queryFn: () => all<DemandRecord>("/demand/my-work"),
@@ -451,7 +461,12 @@ function MyWork({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <>
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold">My Work</h2>
+        <div>
+          <h2 className="text-xl font-semibold">My Work</h2>
+          <p className="mt-1 text-sm text-muted">
+            Employer follow-ups you own, soonest due first.
+          </p>
+        </div>
         <Refresh onClick={() => void query.refetch()} />
       </div>
       <Feedback pending={query.isPending} error={query.error} />
@@ -462,51 +477,95 @@ function MyWork({ onOpen }: { onOpen: (id: string) => void }) {
         "High priority",
         "Recently assigned",
       ].map((bucket) => {
-        const rows = query.data
-          ?.filter((row) =>
-            bucket === "High priority"
-              ? ["HIGH", "URGENT"].includes(String(row.priority))
-              : bucket === "Recently assigned"
-                ? row.recently_assigned
-                : row.bucket === bucket,
-          )
-          .sort((a, b) =>
-            String(a.due_at ?? "9999").localeCompare(
-              String(b.due_at ?? "9999"),
-            ),
-          );
+        const rows = query.data?.filter((row) =>
+          bucket === "High priority"
+            ? ["HIGH", "URGENT"].includes(String(row.priority))
+            : bucket === "Recently assigned"
+              ? row.recently_assigned
+              : row.bucket === bucket,
+        );
         return (
           <section key={bucket} aria-label={bucket} className="mb-7">
-            <h3 className="border-b border-border pb-3 text-sm font-semibold">
+            <h3
+              className={`border-b border-border pb-3 text-sm font-semibold ${
+                bucket === "Overdue" && rows?.length ? "text-red-700" : ""
+              }`}
+            >
               {bucket}{" "}
               <span className="ml-2 text-muted">{rows?.length ?? 0}</span>
             </h3>
-            {rows?.map((row) => (
-              <button
-                key={row.id}
-                className="data-row flex w-full items-center justify-between gap-4 text-left"
-                onClick={() => onOpen(String(row.organization_id))}
-              >
-                <span className="min-w-0">
-                  <span className="block break-words text-sm font-medium">
-                    {display(row.title)}
+            {rows?.map((row) => {
+              const contact = row.contact as {
+                full_name: string;
+                phone: string | null;
+              } | null;
+              return (
+                <div
+                  key={row.id}
+                  className="data-row flex flex-wrap items-center justify-between gap-3"
+                >
+                  <button
+                    className="min-w-0 flex-1 text-left hover:text-primary"
+                    onClick={() => onOpen(String(row.organization_id))}
+                  >
+                    <span className="block break-words text-sm font-medium">
+                      {display(row.title)}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted">
+                      {String(row.organization_name)} | {label(row.priority)} |{" "}
+                      {sinceLabel(row.last_contact_at)}
+                    </span>
+                  </button>
+                  <span className="flex shrink-0 items-center gap-3 text-xs text-muted">
+                    {contact?.phone && (
+                      <a
+                        className="flex items-center gap-1 text-primary hover:underline"
+                        href={"tel:" + contact.phone}
+                        title={"Call " + contact.full_name}
+                      >
+                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                        {contact.full_name}
+                      </a>
+                    )}
+                    <span>
+                      {row.due_at ? time(String(row.due_at)) : "No due date"}
+                    </span>
+                    {canLog && (
+                      <button
+                        className="icon-button"
+                        title="Log activity"
+                        aria-label={
+                          "Log activity for " + String(row.organization_name)
+                        }
+                        onClick={() => setLogging(row)}
+                      >
+                        <MessageSquarePlus className="h-4 w-4" />
+                      </button>
+                    )}
                   </span>
-                  <span className="mt-1 block text-xs text-muted">
-                    {row.organization_name} | {display(row.owner_name)} |{" "}
-                    {label(row.priority)}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs text-muted">
-                  {row.due_at ? time(String(row.due_at)) : "No due date"}
-                </span>
-              </button>
-            ))}
+                </div>
+              );
+            })}
             {rows?.length === 0 && (
               <p className="py-6 text-sm text-muted">No assigned actions</p>
             )}
           </section>
         );
       })}
+      {logging && (
+        <LogInteraction
+          organizationId={String(logging.organization_id)}
+          organizationName={String(logging.organization_name)}
+          canSeeContacts={user.permissions.includes(
+            "organization_contact:view",
+          )}
+          onClose={() => setLogging(null)}
+          onSaved={async () => {
+            setLogging(null);
+            await client.invalidateQueries({ queryKey: ["demand"] });
+          }}
+        />
+      )}
     </>
   );
 }
@@ -829,6 +888,8 @@ function RecordDetail({
 }) {
   const { kind, id } = selection;
   const [tab, setTab] = useState("Overview");
+  const [logging, setLogging] = useState(false);
+  const client = useQueryClient();
   const path = pathFor(kind) + "/" + id;
   const query = useQuery({
     queryKey: ["demand", "detail", path],
@@ -843,6 +904,7 @@ function RecordDetail({
     kind === "employers"
       ? [
           "Overview",
+          ...(can("partnership:view") ? ["Interactions"] : []),
           ...(can("organization_contact:view") ? ["Contacts"] : []),
           ...(can("partnership:view") ? ["Partnership / MOU"] : []),
           ...(can("vacancy:view") ? ["Vacancies"] : []),
@@ -884,6 +946,14 @@ function RecordDetail({
             </div>
             <div className="flex flex-wrap gap-2">
               <Refresh onClick={() => void query.refetch()} />
+              {kind === "employers" &&
+                !row.archived_at &&
+                can("partnership:edit") && (
+                  <button className="command" onClick={() => setLogging(true)}>
+                    <MessageSquarePlus className="h-4 w-4" />
+                    Log activity
+                  </button>
+                )}
               {editable && (
                 <button
                   className="command"
@@ -1062,6 +1132,9 @@ function RecordDetail({
                 canDownload={can("job_description:download")}
               />
             )}
+            {tab === "Interactions" && kind === "employers" && (
+              <InteractionTimeline organizationId={id} />
+            )}
             {(tab === "Changes" || tab === "Activity") && (
               <History
                 path={path + (tab === "Changes" ? "/changes" : "/activity")}
@@ -1070,6 +1143,19 @@ function RecordDetail({
             )}
           </div>
         </>
+      )}
+      {logging && row && (
+        <LogInteraction
+          organizationId={id}
+          organizationName={String(row.name)}
+          canSeeContacts={can("organization_contact:view")}
+          onClose={() => setLogging(false)}
+          onSaved={async () => {
+            setLogging(false);
+            setTab("Interactions");
+            await client.invalidateQueries({ queryKey: ["demand"] });
+          }}
+        />
       )}
     </>
   );

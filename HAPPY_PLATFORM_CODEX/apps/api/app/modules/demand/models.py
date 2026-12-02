@@ -73,6 +73,34 @@ class Contact(Record, Base):
     notes: Mapped[str | None] = mapped_column(Text)
 
 
+INTERACTION_TYPES = ("CALL", "MEETING", "VISIT", "EMAIL", "NOTE")
+INTERACTION_OUTCOMES = ("POSITIVE", "NEUTRAL", "NEGATIVE", "NO_RESPONSE")
+
+
+class Interaction(Record, Base):
+    """A logged call, meeting, visit, email or note with an employer."""
+
+    __tablename__ = "organization_interactions"
+    __table_args__ = (
+        CheckConstraint(
+            "interaction_type IN ('CALL','MEETING','VISIT','EMAIL','NOTE')",
+            name="ck_interaction_type",
+        ),
+        CheckConstraint(
+            "outcome IS NULL OR outcome IN ('POSITIVE','NEUTRAL','NEGATIVE','NO_RESPONSE')",
+            name="ck_interaction_outcome",
+        ),
+        Index("ix_interactions_organization_occurred", "organization_id", "occurred_at"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    partnership_id: Mapped[UUID | None] = mapped_column(ForeignKey("partnerships.id"))
+    contact_id: Mapped[UUID | None] = mapped_column(ForeignKey("organization_contacts.id"))
+    interaction_type: Mapped[str] = mapped_column(String(20))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    summary: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str | None] = mapped_column(String(20))
+
+
 class Partnership(Record, Base):
     __tablename__ = "partnerships"
     __table_args__ = (

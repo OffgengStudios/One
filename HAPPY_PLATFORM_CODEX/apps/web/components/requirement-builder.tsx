@@ -332,6 +332,7 @@ export function RequirementBuilder({
                   <input
                     type="radio"
                     name="criterion-kind"
+                    aria-label={kind.label}
                     checked={draft.kind === kind.value}
                     disabled={saving}
                     onChange={() =>
@@ -380,6 +381,7 @@ export function RequirementBuilder({
                   <input
                     type="checkbox"
                     checked={draft.values.includes(value)}
+                    aria-label={humanize(value)}
                     disabled={saving}
                     onChange={() => toggleValue(value)}
                   />

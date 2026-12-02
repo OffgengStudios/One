@@ -1,9 +1,11 @@
-from datetime import timedelta
+import base64
+import binascii
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal, get_args
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 
 from app.core.config import settings
 from app.core.errors import ApiError
@@ -11,6 +13,7 @@ from app.modules.demand import files
 from app.modules.demand import service as s
 from app.modules.demand.models import (
     Contact,
+    Interaction,
     JobDescriptionVersion,
     Organization,
     Partnership,
@@ -24,6 +27,7 @@ from app.modules.demand.schemas import (
     Archive,
     ContactFields,
     ContactPatch,
+    InteractionCreate,
     OrganizationCreate,
     OrganizationPatch,
     PartnershipFields,
@@ -954,29 +958,65 @@ def dashboard(db: Database, actor: Workspace) -> dict[str, Any]:
     }
 
 
+MY_WORK_LIMIT = 500
+
+
 @router.get("/demand/my-work")
 def my_work(
     db: Database, actor: Workspace, limit: Limit = 25, cursor: str | None = None
 ) -> dict[str, Any]:
+    """My employer follow-ups, soonest due first, with last contact and who to call."""
     dashboard_access(actor)
-    query = (
-        select(Partnership)
-        .join(Organization)
+    try:
+        offset = int(base64.urlsafe_b64decode(cursor.encode()).decode()) if cursor else 0
+    except (ValueError, UnicodeDecodeError, binascii.Error):
+        raise ApiError(422, "INVALID_CURSOR", "The pagination cursor is invalid.") from None
+    last_contact = (
+        select(func.max(Interaction.occurred_at))
+        .where(
+            Interaction.organization_id == Partnership.organization_id,
+            Interaction.archived_at.is_(None),
+        )
+        .correlate(Partnership)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(Partnership, Organization.name, last_contact.label("last_contact_at"))
+        .join(Organization, Organization.id == Partnership.organization_id)
         .where(
             Partnership.owner_id == actor.user.id,
             Partnership.next_action.is_not(None),
+            Partnership.archived_at.is_(None),
             Organization.archived_at.is_(None),
             Partnership.status.not_in({"DECLINED", "INACTIVE"}),
         )
-    )
-    page = page_query(query, Partnership, db, limit, cursor)
+        .order_by(Partnership.next_action_due_at.asc().nulls_last(), Partnership.id)
+        .offset(offset)
+        .limit(min(limit, MY_WORK_LIMIT) + 1)
+    ).all()
+    more = len(rows) > limit
+    rows = rows[:limit]
+    contacts: dict[UUID, Contact] = {}
+    if rows and "organization_contact:view" in actor.permissions:
+        for contact in db.scalars(
+            select(Contact)
+            .where(
+                Contact.organization_id.in_({row.organization_id for row, _, _ in rows}),
+                Contact.archived_at.is_(None),
+                Contact.is_active.is_(True),
+            )
+            .order_by(Contact.is_primary.desc(), Contact.created_at)
+        ):
+            contacts.setdefault(contact.organization_id, contact)
     return {
         "items": [
             {
                 "id": str(row.id),
                 "organization_id": str(row.organization_id),
+                "partnership_status": row.status,
+                "partnership_version": row.version,
                 "title": row.next_action,
-                "organization_name": s.get_record(db, Organization, row.organization_id).name,
+                "organization_name": name,
                 "due_at": json_value(row.next_action_due_at),
                 "bucket": s.work_bucket(row.next_action_due_at),
                 "priority": row.priority,
@@ -985,8 +1025,174 @@ def my_work(
                 "recently_assigned": bool(
                     row.owner_assigned_at and row.owner_assigned_at >= now() - timedelta(days=7)
                 ),
+                "last_contact_at": json_value(last_contact_at),
+                "contact": (
+                    {
+                        "full_name": contacts[row.organization_id].full_name,
+                        "phone": contacts[row.organization_id].phone_raw,
+                        "email": contacts[row.organization_id].email,
+                    }
+                    if row.organization_id in contacts
+                    else None
+                ),
             }
-            for row in page["rows"]
+            for row, name, last_contact_at in rows
         ],
-        "next_cursor": page["next_cursor"],
+        "next_cursor": base64.urlsafe_b64encode(str(offset + limit).encode()).decode()
+        if more
+        else None,
+    }
+
+
+InteractionRead = Annotated[Principal, Depends(require("organization:view", "partnership:view"))]
+InteractionEdit = Annotated[
+    Principal, Depends(require("organization:view", "partnership:view", "partnership:edit"))
+]
+
+
+def _interaction_view(db: Any, row: Interaction) -> dict[str, Any]:
+    author = db.get(User, row.created_by) if row.created_by else None
+    contact = db.get(Contact, row.contact_id) if row.contact_id else None
+    return {
+        "id": str(row.id),
+        "organization_id": str(row.organization_id),
+        "partnership_id": str(row.partnership_id) if row.partnership_id else None,
+        "contact_id": str(row.contact_id) if row.contact_id else None,
+        "contact_name": contact.full_name if contact else None,
+        "interaction_type": row.interaction_type,
+        "occurred_at": json_value(row.occurred_at),
+        "summary": row.summary,
+        "outcome": row.outcome,
+        "created_by_name": author.full_name if author else None,
+        "created_at": json_value(row.created_at),
+    }
+
+
+@router.get("/organizations/{identifier}/interactions")
+def interactions(
+    identifier: UUID,
+    db: Database,
+    actor: InteractionRead,
+    limit: Limit = 25,
+    cursor: str | None = None,
+) -> dict[str, Any]:
+    """Logged interactions, newest first."""
+    s.get_record(db, Organization, identifier)
+    query = select(Interaction).where(
+        Interaction.organization_id == identifier, Interaction.archived_at.is_(None)
+    )
+    if cursor:
+        try:
+            at_text, id_text = base64.urlsafe_b64decode(cursor.encode()).decode().split("|", 1)
+            at, last_id = datetime.fromisoformat(at_text), UUID(id_text)
+        except (ValueError, UnicodeDecodeError, binascii.Error):
+            raise ApiError(422, "INVALID_CURSOR", "The pagination cursor is invalid.") from None
+        query = query.where(
+            or_(
+                Interaction.occurred_at < at,
+                and_(Interaction.occurred_at == at, Interaction.id < last_id),
+            )
+        )
+    rows = list(
+        db.scalars(
+            query.order_by(Interaction.occurred_at.desc(), Interaction.id.desc()).limit(limit + 1)
+        )
+    )
+    more = len(rows) > limit
+    rows = rows[:limit]
+    return {
+        "items": [_interaction_view(db, row) for row in rows],
+        "next_cursor": base64.urlsafe_b64encode(
+            f"{rows[-1].occurred_at.isoformat()}|{rows[-1].id}".encode()
+        ).decode()
+        if more
+        else None,
+    }
+
+
+@router.post("/organizations/{identifier}/interactions", status_code=201)
+def interaction_create(
+    identifier: UUID,
+    data: InteractionCreate,
+    db: Database,
+    actor: InteractionEdit,
+    request: Request,
+) -> dict[str, Any]:
+    """Log an interaction and, optionally, set the partnership's next step."""
+    organization = s.organization_exists(db, identifier, True)
+    occurred_at = data.occurred_at or now()
+    if occurred_at > now() + timedelta(minutes=5):
+        s.fail("INTERACTION_IN_FUTURE", "Log interactions after they happen.", 422)
+    if data.contact_id:
+        contact = db.get(Contact, data.contact_id)
+        if not contact or contact.organization_id != identifier or contact.archived_at:
+            s.fail("CONTACT_NOT_FOUND", "Choose a contact at this employer.", 422)
+    partnership = db.scalar(
+        select(Partnership)
+        .where(Partnership.organization_id == identifier, Partnership.archived_at.is_(None))
+        .order_by(Partnership.start_date.desc(), Partnership.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if data.next_action:
+        if not partnership:
+            s.fail(
+                "PARTNERSHIP_REQUIRED",
+                "Create a partnership for this employer before setting a next step.",
+                422,
+            )
+        assert partnership and data.partnership_version is not None
+        s.writable(partnership, data.partnership_version)
+        before = {
+            "next_action": partnership.next_action,
+            "next_action_due_at": json_value(partnership.next_action_due_at),
+            "owner_id": json_value(partnership.owner_id),
+        }
+        partnership.next_action = data.next_action
+        partnership.next_action_due_at = data.next_action_due_at
+        if partnership.owner_id is None:
+            partnership.owner_id = actor.user.id
+            partnership.owner_assigned_at = now()
+        s.changed(partnership, actor.user.id)
+        db.flush()
+        audit(
+            db,
+            "partnership.updated",
+            actor.user.id,
+            "partnerships",
+            partnership.id,
+            request,
+            changes={
+                "fields": ["next_action", "next_action_due_at"],
+                "reason": "Next step set while logging an interaction.",
+                "before": before,
+                "after": {
+                    "next_action": partnership.next_action,
+                    "next_action_due_at": json_value(partnership.next_action_due_at),
+                    "owner_id": json_value(partnership.owner_id),
+                },
+            },
+        )
+    row = Interaction(
+        organization_id=organization.id,
+        partnership_id=partnership.id if partnership else None,
+        contact_id=data.contact_id,
+        interaction_type=data.interaction_type,
+        occurred_at=occurred_at,
+        summary=data.summary,
+        outcome=data.outcome,
+        created_by=actor.user.id,
+    )
+    db.add(row)
+    s.persist(
+        db,
+        actor,
+        request,
+        row,
+        "organization.interaction_logged",
+        ["interaction_type", "occurred_at", "outcome"],
+    )
+    return {
+        **_interaction_view(db, row),
+        "partnership": s.partnership_view(partnership) if partnership else None,
     }
