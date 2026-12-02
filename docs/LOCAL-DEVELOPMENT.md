@@ -80,6 +80,29 @@ pnpm dev                 # staff web app on port 3000
 
 Sign in at http://localhost:3000 with the administrator account.
 
+For a throwaway local admin, run `pnpm iam:bootstrap --email admin@example.org --local`
+instead. It generates a password and stores it in the git-ignored
+`.local/iam/admin-credentials.json`.
+
+### If ports 8000 or 3000 are taken
+
+Another app (for example an old CV-Parser checkout) may already use them. Run on
+other ports and update `.env` to match:
+
+```powershell
+pnpm api:dev --port 8100
+pnpm dev -p 3100
+```
+
+```dotenv
+API_CORS_ORIGINS=["http://localhost:3100","http://localhost:8080"]
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8100/api/v1
+API_INTERNAL_URL=http://127.0.0.1:8100
+```
+
+The Claude desktop app's browser pane can start both through `.claude/launch.json`,
+which uses ports 8100 and 3100.
+
 ## 5. Optional parts
 
 **Participant form.** It is a static site that calls the API directly:

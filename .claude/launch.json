@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "happy-api",
+      "runtimeExecutable": "HAPPY_PLATFORM_CODEX/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "HAPPY_PLATFORM_CODEX/scripts/api.py",
+        "dev",
+        "--port",
+        "8100"
+      ],
+      "port": 8100,
+      "url": "http://127.0.0.1:8100",
+      "autoPort": false
+    },
+    {
+      "name": "happy-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "-y",
+        "pnpm@9.12.0",
+        "--dir",
+        "HAPPY_PLATFORM_CODEX",
+        "dev",
+        "-p",
+        "3100"
+      ],
+      "port": 3100,
+      "autoPort": false
+    }
+  ]
+}
