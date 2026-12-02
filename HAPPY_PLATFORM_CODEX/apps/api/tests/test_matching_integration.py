@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.db.sandbox import create_test_schema, drop_test_schema
 from app.db.session import get_db
 from app.main import app
-from app.modules.demand.models import Organization, Vacancy
+from app.modules.demand.models import Organization, Requirement, Vacancy
 from app.modules.iam.models import AuditEvent, Permission, PermissionOverride, Role, User
 from app.modules.iam.security import hasher
 from app.modules.matching.models import (
@@ -23,7 +23,7 @@ from app.modules.matching.models import (
     Screening,
 )
 from app.modules.placement.models import Placement, PlacementHistory
-from app.modules.supply.models import Consent, Participant, Person
+from app.modules.supply.models import Consent, Participant, Person, Skill
 
 pytestmark = [
     pytest.mark.integration,
@@ -536,3 +536,96 @@ def test_placement_start_first_income_confirmation_and_later_exit(db: Session) -
         )
         db.flush()
     db.rollback()
+
+
+def test_suggestions_rank_the_whole_pool_before_paging(db: Session) -> None:
+    client, user = login(db)
+    _, vacancy = parents(db, user, complete=True)
+    db.add_all(
+        [
+            Requirement(
+                vacancy_id=vacancy.id,
+                criterion_type="SKILL",
+                criterion_key="excel",
+                operator="EQ",
+                value_json="Excel",
+                is_required=True,
+                weight=2,
+                display_order=1,
+                created_by=user.id,
+            ),
+            Requirement(
+                vacancy_id=vacancy.id,
+                criterion_type="LOCATION",
+                criterion_key="community",
+                operator="EQ",
+                value_json="Tema",
+                is_required=False,
+                weight=1,
+                display_order=2,
+                created_by=user.id,
+            ),
+        ]
+    )
+    pool = []
+    for _ in range(30):
+        participant, _ = parents(db, user, complete=True)
+        pool.append(participant)
+    # Under the old ID-ordered paging the highest ID would only appear on the last page.
+    pool.sort(key=lambda row: row.id)
+    best, partial = pool[-1], pool[-2]
+    db.get(Person, best.person_id).community = "Tema"
+    db.add_all(
+        [
+            Skill(participant_id=best.id, skill_name="Excel", created_by=user.id),
+            Skill(participant_id=partial.id, skill_name="excel", created_by=user.id),
+        ]
+    )
+    db.commit()
+
+    seen: list[str] = []
+    cursor = None
+    while True:
+        query = "?limit=10" + (f"&cursor={cursor}" if cursor else "")
+        response = client.post(f"/api/v1/vacancies/{vacancy.id}/match-suggestions{query}")
+        assert response.status_code == 200, response.text
+        body = response.json()
+        if not seen:
+            first, second, third = body["items"][:3]
+            assert first["participant_id"] == str(best.id)
+            assert first["match_strength"] == 100 and first["meets_required_criteria"]
+            assert second["participant_id"] == str(partial.id)
+            assert second["meets_required_criteria"] and second["match_strength"] == 67
+            assert not third["meets_required_criteria"]
+        seen.extend(item["participant_id"] for item in body["items"])
+        cursor = body["next_cursor"]
+        if not cursor:
+            break
+    assert body["total"] == len(seen) == len(set(seen))
+    assert {str(row.id) for row in pool} <= set(seen)
+
+    # Adding a candidate between pages removes them from the pool but must not make
+    # the next page skip anyone.
+    first_page = client.post(f"/api/v1/vacancies/{vacancy.id}/match-suggestions?limit=10").json()
+    added = client.post(
+        "/api/v1/candidate-vacancies",
+        json={
+            "participant_id": first_page["items"][0]["participant_id"],
+            "vacancy_id": str(vacancy.id),
+            "owner_id": str(user.id),
+        },
+    )
+    assert added.status_code == 201, added.text
+    rest: list[str] = []
+    cursor = first_page["next_cursor"]
+    while cursor:
+        body = client.post(
+            f"/api/v1/vacancies/{vacancy.id}/match-suggestions?limit=10&cursor={cursor}"
+        ).json()
+        rest.extend(item["participant_id"] for item in body["items"])
+        cursor = body["next_cursor"]
+    shown = [item["participant_id"] for item in first_page["items"]] + rest
+    assert sorted(shown) == sorted(seen)
+
+    invalid = client.post(f"/api/v1/vacancies/{vacancy.id}/match-suggestions?cursor=bm9wZQ")
+    assert invalid.status_code == 422

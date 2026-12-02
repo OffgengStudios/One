@@ -1,6 +1,10 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   CalendarDays,
   Check,
@@ -10,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   UserRoundCheck,
   X,
 } from "lucide-react";
@@ -25,6 +30,8 @@ import {
   Option,
   screeningFields,
   stages,
+  Suggestion,
+  SuggestionPage,
 } from "@/lib/matching";
 import { DemandForm, Editor } from "./demand-form";
 
@@ -249,6 +256,7 @@ function Pipeline({
   const [bulkReason, setBulkReason] = useState("");
   const [bulkError, setBulkError] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const client = useQueryClient();
   const canEdit = user.permissions.includes("candidate_pipeline:edit");
   useEffect(() => setStatus(initialStatus), [initialStatus]);
@@ -350,6 +358,15 @@ function Pipeline({
           <Refresh action={() => void query.refetch()} />
           {canEdit && (
             <button
+              className="command"
+              aria-expanded={suggesting}
+              onClick={() => setSuggesting((value) => !value)}
+            >
+              <Sparkles className="h-4 w-4" /> Suggest candidates
+            </button>
+          )}
+          {canEdit && (
+            <button
               className="command primary"
               disabled={participants.isPending || vacancies.isPending}
               onClick={create}
@@ -405,6 +422,14 @@ function Pipeline({
           </button>
         </div>
       </div>
+      {suggesting && (
+        <SuggestedCandidates
+          user={user}
+          vacancies={vacancies.data ?? []}
+          onClose={() => setSuggesting(false)}
+          onOpen={onOpen}
+        />
+      )}
       <Feedback pending={query.isPending} error={query.error} />
       {canEdit && selected.length > 0 && (
         <div className="mb-4 flex flex-wrap items-end gap-3 border-y border-border bg-white py-3">
@@ -488,6 +513,224 @@ function Pipeline({
         </div>
       )}
     </>
+  );
+}
+
+const confidenceTone: Record<Suggestion["confidence"], string> = {
+  HIGH: "bg-green-50 text-green-800",
+  MEDIUM: "bg-amber-50 text-amber-800",
+  LOW: "bg-slate-100 text-slate-700",
+};
+
+function SuggestedCandidates({
+  user,
+  vacancies,
+  onClose,
+  onOpen,
+}: {
+  user: Me;
+  vacancies: DemandRecord[];
+  onClose: () => void;
+  onOpen: (id: string) => void;
+}) {
+  const client = useQueryClient();
+  const [vacancyId, setVacancyId] = useState("");
+  const [adding, setAdding] = useState<string | null>(null);
+  const [added, setAdded] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const query = useInfiniteQuery({
+    queryKey: ["matching", "suggestions", vacancyId],
+    enabled: Boolean(vacancyId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api<SuggestionPage>(
+        `/vacancies/${vacancyId}/match-suggestions?limit=10` +
+          (pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""),
+        "POST",
+        {},
+      ),
+    getNextPageParam: (last) => last.next_cursor,
+  });
+  const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
+  // The latest page no longer counts people added from this list; they stay shown.
+  const total =
+    (query.data?.pages.at(-1)?.total ?? 0) + Object.keys(added).length;
+  const add = async (row: Suggestion) => {
+    setAdding(row.participant_id);
+    setError("");
+    try {
+      const created = await api<{ id: string }>(
+        "/candidate-vacancies",
+        "POST",
+        {
+          participant_id: row.participant_id,
+          vacancy_id: vacancyId,
+          owner_id: user.id,
+          priority: "NORMAL",
+          next_action: "Review suggested match",
+        },
+      );
+      setAdded((current) => ({ ...current, [row.participant_id]: created.id }));
+      await client.invalidateQueries({ queryKey: ["matching", "pipeline"] });
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "Could not add candidate.",
+      );
+    } finally {
+      setAdding(null);
+    }
+  };
+  return (
+    <section
+      aria-label="Suggested candidates"
+      className="mb-5 rounded-md border border-border bg-white p-4"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">Suggested candidates</h3>
+          <p className="text-xs text-muted">
+            Ranked by required criteria met, then match strength. Advisory only:
+            review each person before adding them.
+          </p>
+        </div>
+        <button
+          className="icon-button"
+          aria-label="Close suggestions"
+          title="Close suggestions"
+          onClick={onClose}
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <select
+        className="field mb-3 sm:max-w-md"
+        aria-label="Vacancy to match"
+        value={vacancyId}
+        onChange={(event) => {
+          setVacancyId(event.target.value);
+          setAdded({});
+          setError("");
+        }}
+      >
+        <option value="">Choose an active vacancy</option>
+        {vacancies.map((row) => (
+          <option key={row.id} value={row.id}>
+            {String(row.title)} | {String(row.organization_name)}
+          </option>
+        ))}
+      </select>
+      {vacancyId && <Feedback pending={query.isPending} error={query.error} />}
+      {error && (
+        <p role="alert" className="mb-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {vacancyId && query.isSuccess && !rows.length && (
+        <p className="py-4 text-sm text-muted">
+          No eligible participants for this vacancy.
+        </p>
+      )}
+      {rows.length > 0 && (
+        <p className="mb-2 text-xs text-muted">
+          Showing {rows.length} of {total} eligible participants
+        </p>
+      )}
+      <ol className="divide-y divide-border">
+        {rows.map((row, index) => (
+          <li
+            key={row.participant_id}
+            className="flex flex-wrap items-start gap-3 py-3"
+          >
+            <span className="w-6 pt-1 text-right text-xs text-muted">
+              {index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                {row.participant_name}
+                <span className="text-xs font-normal text-muted">
+                  {row.participant_code}
+                </span>
+              </p>
+              <p className="mt-1 flex flex-wrap gap-2 text-xs">
+                <span
+                  className={`rounded px-2 py-0.5 ${
+                    row.meets_required_criteria
+                      ? "bg-green-50 text-green-800"
+                      : "bg-red-50 text-red-800"
+                  }`}
+                >
+                  {row.meets_required_criteria
+                    ? "Meets required criteria"
+                    : "Missing a required criterion"}
+                </span>
+                <span
+                  className={`rounded px-2 py-0.5 ${confidenceTone[row.confidence]}`}
+                >
+                  {label(row.confidence)} confidence
+                </span>
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">
+                  {label(row.readiness_status)} /{" "}
+                  {label(row.availability_status)}
+                </span>
+              </p>
+              {(row.positive_reasons.length > 0 ||
+                row.potential_gaps.length > 0) && (
+                <ul className="mt-2 space-y-0.5 text-xs">
+                  {row.positive_reasons.map((reason) => (
+                    <li key={reason} className="text-green-800">
+                      <Check className="mr-1 inline h-3 w-3" />
+                      {reason}
+                    </li>
+                  ))}
+                  {row.potential_gaps.map((gap) => (
+                    <li key={gap} className="text-amber-800">
+                      <X className="mr-1 inline h-3 w-3" />
+                      {gap}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span
+                className="text-lg font-semibold tabular-nums"
+                aria-label="Match strength"
+              >
+                {row.match_strength === null ? "-" : `${row.match_strength}%`}
+              </span>
+              {added[row.participant_id] ? (
+                <button
+                  className="command"
+                  onClick={() => onOpen(added[row.participant_id])}
+                >
+                  <UserRoundCheck className="h-4 w-4" /> Added
+                </button>
+              ) : (
+                <button
+                  className="command primary"
+                  disabled={adding !== null}
+                  onClick={() => void add(row)}
+                >
+                  <Plus className="h-4 w-4" />
+                  {adding === row.participant_id
+                    ? "Adding..."
+                    : "Add to pipeline"}
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {query.hasNextPage && (
+        <button
+          className="command mt-3"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {query.isFetchingNextPage ? "Loading..." : "Load more"}
+        </button>
+      )}
+    </section>
   );
 }
 

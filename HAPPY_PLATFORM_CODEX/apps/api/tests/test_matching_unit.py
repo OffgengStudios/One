@@ -105,6 +105,7 @@ def test_advisory_match_strength_always_has_explanations_and_uncertainty() -> No
             "Matches readiness status.",
         ],
         "potential_gaps": [],
+        "meets_required_criteria": True,
         "confidence": "HIGH",
     }
     unconfigured = _match_explanation(participant, person, [], set())

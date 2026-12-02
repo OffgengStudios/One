@@ -50,6 +50,22 @@ export type Interview = {
 };
 
 export type Page<T> = { items: T[]; next_cursor: string | null };
+export type Suggestion = {
+  participant_id: string;
+  participant_name: string;
+  participant_code: string | null;
+  readiness_status: string;
+  availability_status: string;
+  match_strength: number | null;
+  meets_required_criteria: boolean;
+  confidence: "HIGH" | "MEDIUM" | "LOW";
+  positive_reasons: string[];
+  potential_gaps: string[];
+};
+export type SuggestionPage = Page<Suggestion> & {
+  advisory_only: boolean;
+  total: number;
+};
 export type Option = {
   id: string;
   full_name?: string;

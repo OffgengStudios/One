@@ -1,3 +1,6 @@
+import base64
+import binascii
+import json
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Any
 from uuid import UUID
@@ -5,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, or_, select
 
+from app.core.errors import ApiError
 from app.modules.demand.models import Requirement, Vacancy
 from app.modules.demand.schemas import Version
 from app.modules.demand.service import changed, fail, get_record, writable
@@ -80,6 +84,7 @@ def _match_explanation(
             "match_strength": None,
             "positive_reasons": [],
             "potential_gaps": ["Vacancy criteria have not been configured."],
+            "meets_required_criteria": True,
             "confidence": "LOW",
         }
     participant_fields = {
@@ -106,13 +111,29 @@ def _match_explanation(
     }
     positive: list[str] = []
     gaps: list[str] = []
+    required_unmet = 0
     earned = total = known = 0.0
     for criterion in requirements:
         weight = float(criterion.weight)
         total += weight
         name = criterion.criterion_key.replace("_", " ")
-        if criterion.criterion_type.upper() == "SKILL":
-            matched = criterion.criterion_key.casefold() in skills
+        if criterion.criterion_type.upper() in {"SKILL", "SKILLS"}:
+            # A skill criterion names the skill in its key, its value, or a list of values.
+            values = (
+                criterion.value_json
+                if isinstance(criterion.value_json, list)
+                else [criterion.value_json]
+            )
+            wanted = {
+                str(value).casefold()
+                for value in values
+                if isinstance(value, str) and value.strip()
+            } or {criterion.criterion_key.casefold()}
+            matched = (
+                wanted <= skills
+                if criterion.operator == "EQ" and len(wanted) > 1
+                else bool(wanted & skills)
+            )
             known += weight
         else:
             fields = (
@@ -128,6 +149,7 @@ def _match_explanation(
             earned += weight
             positive.append(f"Matches {name}.")
         elif criterion.is_required:
+            required_unmet += 1
             gaps.append(f"Required {name} is missing or does not match.")
         else:
             gaps.append(f"Preferred {name} is not confirmed.")
@@ -136,6 +158,7 @@ def _match_explanation(
         "match_strength": round(earned / total * 100) if total else None,
         "positive_reasons": positive,
         "potential_gaps": gaps,
+        "meets_required_criteria": required_unmet == 0,
         "confidence": "HIGH"
         if confidence_ratio >= 0.8
         else "MEDIUM"
@@ -466,11 +489,55 @@ def work(db: Database, actor: Read, limit: Limit = 25, cursor: str | None = None
     }
 
 
+CONFIDENCE_RANK = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+READINESS_RANK = {"JOB_READY": 0}
+AVAILABILITY_RANK = {"AVAILABLE": 0}
+
+
+def _rank_key(item: dict[str, Any]) -> tuple[Any, ...]:
+    # Candidates meeting every required criterion first, then strongest match, then the
+    # most complete evidence, then those ready and available now. Code and ID keep the
+    # order total, so a cursor can resume after a given candidate.
+    return (
+        int(not item["meets_required_criteria"]),
+        -(item["match_strength"] or 0),
+        CONFIDENCE_RANK.get(item["confidence"], 3),
+        READINESS_RANK.get(item["readiness_status"], 1),
+        AVAILABILITY_RANK.get(item["availability_status"], 1),
+        item["participant_code"] or "",
+        str(item["participant_id"]),
+    )
+
+
+def _suggestion_after(cursor: str | None) -> tuple[Any, ...] | None:
+    """Decode the rank key of the last candidate already shown.
+
+    Keyset paging means candidates added to the pipeline between pages (and so removed
+    from the pool) cannot shift later pages or hide anyone.
+    """
+    if not cursor:
+        return None
+    try:
+        value = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+    except (ValueError, UnicodeDecodeError, binascii.Error):
+        raise ApiError(422, "INVALID_CURSOR", "The pagination cursor is invalid.") from None
+    shape = (int, int, int, int, int, str, str)
+    if not (
+        isinstance(value, list)
+        and len(value) == len(shape)
+        and all(type(part) is kind for part, kind in zip(value, shape, strict=True))
+    ):
+        raise ApiError(422, "INVALID_CURSOR", "The pagination cursor is invalid.")
+    return tuple(value)
+
+
 @router.post("/vacancies/{identifier}/match-suggestions")
 def suggestions(
     identifier: UUID, db: Database, actor: Read, limit: Limit = 25, cursor: str | None = None
 ) -> dict[str, Any]:
+    """Rank the whole eligible pool, then page through the ranking (advisory only)."""
     get_record(db, Vacancy, identifier)
+    after = _suggestion_after(cursor)
     requirements = list(
         db.scalars(
             select(Requirement)
@@ -478,56 +545,51 @@ def suggestions(
             .order_by(Requirement.display_order, Requirement.id)
         )
     )
-    result = page_query(
-        select(Participant).where(
-            Participant.archived_at.is_(None),
-            Participant.onboarding_status != "WITHDRAWN",
-            ~s.active_relationship(Participant.id, identifier),
-        ),
-        Participant,
-        db,
-        limit,
-        cursor,
+    eligible = select(Participant.id).where(
+        Participant.archived_at.is_(None),
+        Participant.onboarding_status != "WITHDRAWN",
+        ~s.active_relationship(Participant.id, identifier),
     )
-    people = {
-        person.id: person
-        for person in db.scalars(
-            select(Person).where(Person.id.in_({row.person_id for row in result["rows"]}))
-        )
-    }
-    participant_ids = {row.id for row in result["rows"]}
-    skills_by_participant: dict[UUID, set[str]] = {row.id: set() for row in result["rows"]}
-    if participant_ids:
+    pool = db.execute(
+        select(Participant, Person)
+        .join(Person, Person.id == Participant.person_id)
+        .where(Participant.id.in_(eligible))
+    ).all()
+    skills_by_participant: dict[UUID, set[str]] = {row.id: set() for row, _ in pool}
+    if pool:
         for skill in db.scalars(
-            select(Skill).where(
-                Skill.participant_id.in_(participant_ids), Skill.archived_at.is_(None)
-            )
+            select(Skill).where(Skill.participant_id.in_(eligible), Skill.archived_at.is_(None))
         ):
-            values = skills_by_participant[skill.participant_id]
+            values = skills_by_participant.setdefault(skill.participant_id, set())
             values.add(skill.skill_name.casefold())
             if skill.skill_code:
                 values.add(skill.skill_code.casefold())
-    return {
-        "advisory_only": True,
-        "items": [
+    ranked = sorted(
+        (
             {
                 "participant_id": row.id,
-                "participant_name": full_name(people[row.person_id]),
+                "participant_name": full_name(person),
                 "participant_code": row.participant_code,
                 "readiness_status": row.readiness_status,
                 "availability_status": row.availability_status,
                 "onboarding_status": row.onboarding_status,
-                **_match_explanation(
-                    row,
-                    people[row.person_id],
-                    requirements,
-                    skills_by_participant[row.id],
-                ),
+                **_match_explanation(row, person, requirements, skills_by_participant[row.id]),
                 "human_review_required": True,
             }
-            for row in result["rows"]
-        ],
-        "next_cursor": result["next_cursor"],
+            for row, person in pool
+        ),
+        key=_rank_key,
+    )
+    remaining = [item for item in ranked if after is None or _rank_key(item) > after]
+    page = remaining[:limit]
+    more = len(remaining) > limit
+    return {
+        "advisory_only": True,
+        "total": len(ranked),
+        "items": page,
+        "next_cursor": base64.urlsafe_b64encode(json.dumps(_rank_key(page[-1])).encode()).decode()
+        if more
+        else None,
     }
 
 
