@@ -1,0 +1,10 @@
+node_modules
+.next
+.next-local-production
+.local
+next-env.d.ts
+*.tsbuildinfo
+test-results
+playwright-report
+pnpm-lock.yaml
+docs

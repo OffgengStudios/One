@@ -1,0 +1,201 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - development
+      - feature/unijay-production-consolidation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Reviewed immutable collector revision; part of the versioned release inputs.
+  UNIJAY_RELEASE_SHA: "5496b70d409370efa9d917f6c474768635ce3bc8"
+
+jobs:
+  cv-parser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CV-Parser-main/cv_system_output
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated HAPPY parser dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-happy.txt pytest httpx
+      - name: Validate HAPPY parser runtime
+        run: python -m compileall -q happy_service.py parser classifier
+      - name: Test HAPPY parser contract
+        run: python -m pytest tests/test_happy_service.py -q
+
+  platform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HAPPY_PLATFORM_CODEX
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: happy_test
+          POSTGRES_USER: happy
+          POSTGRES_PASSWORD: happy_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U happy -d happy_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://happy:happy_dev_password@localhost:5432/happy_test
+      APP_ENV: test
+      S3_ENDPOINT_URL: http://127.0.0.1:9000
+      S3_BUCKET: happy-test-private
+      S3_ACCESS_KEY_ID: happy_local
+      S3_SECRET_ACCESS_KEY: happy_local_storage_password
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM_CODEX/.local/browsers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: HAPPY_PLATFORM_CODEX/pnpm-lock.yaml
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -e apps/api[dev]
+          .venv/bin/python -m pip install -r ../CV-Parser-main/cv_system_output/requirements-happy.txt
+          pnpm install --frozen-lockfile
+      - name: Install browser
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM_CODEX/.local/browsers
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Start private object storage
+        run: |
+          python scripts/install_storage.py
+          APP_ENV=development pnpm storage:local
+      - name: HAPPY-COLLECT desktop and mobile browser contracts
+        run: node ../integration/happy-collect-browser.cjs
+      - name: Verify foundation
+        run: pnpm verify
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-browser-results
+          path: |
+            HAPPY_PLATFORM_CODEX/apps/web/test-results
+            .local/happy-collect/*.png
+          retention-days: 7
+
+  happy-collect:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HAPPY-COLLECT
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check app.js
+      - run: node --test tests/*.test.cjs
+      - run: node build.mjs
+        env:
+          HAPPY_API_BASE_URL: https://happy-api.example.invalid
+
+  unijay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: OffgengStudios/UNIJAY-FASHION-DATA-COLLECTION
+          ref: ${{ env.UNIJAY_RELEASE_SHA }}
+          token: ${{ secrets.UNIJAY_REPO_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check data-collection-tool/app.js
+      - run: node --test tests/*.test.cjs
+      - run: node build.mjs
+        env:
+          HAPPY_API_BASE_URL: https://happy-api.example.invalid
+
+  integration-contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HAPPY_PLATFORM_CODEX
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -e apps/api[dev] -r ../CV-Parser-main/cv_system_output/requirements-happy.txt reportlab
+      - run: python -m pytest apps/api/tests/test_intake_contract_unit.py apps/api/tests/test_cv_parser_adapter_unit.py -q
+      - run: python -m pytest ../CV-Parser-main/tests-happy -q
+
+  release-manifest:
+    needs:
+      [
+        platform,
+        cv-parser,
+        happy-collect,
+        unijay,
+        integration-contracts,
+      ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: sources/happy
+      - uses: actions/checkout@v4
+        with:
+          repository: OffgengStudios/UNIJAY-FASHION-DATA-COLLECTION
+          ref: ${{ env.UNIJAY_RELEASE_SHA }}
+          path: sources/unijay
+          token: ${{ secrets.UNIJAY_REPO_READ_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Record exact release identities after required checks
+        run: >-
+          python sources/happy/HAPPY_PLATFORM_CODEX/scripts/release_manifest.py
+          --unijay sources/unijay
+          --expected-unijay-sha "$UNIJAY_RELEASE_SHA"
+          --deployment render-production.yaml
+          --output "$RUNNER_TEMP/release-manifest.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest
+          path: ${{ runner.temp }}/release-manifest.json
+          retention-days: 30
