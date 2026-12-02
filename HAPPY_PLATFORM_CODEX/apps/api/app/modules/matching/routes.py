@@ -63,11 +63,17 @@ InterviewEdit = Annotated[
 Limit = Annotated[int, Query(ge=1, le=100)]
 
 
+def _fold(value: Any) -> Any:
+    # Codes and place names are entered by people; compare text without case or padding.
+    return value.strip().casefold() if isinstance(value, str) else value
+
+
 def _matches(actual: Any, operator: str, expected: Any) -> bool:
     if operator == "IN":
-        return bool(actual in expected)
+        options = expected if isinstance(expected, list) else [expected]
+        return _fold(actual) in {_fold(option) for option in options}
     if operator == "EQ":
-        return bool(actual == expected)
+        return bool(_fold(actual) == _fold(expected))
     if actual is None:
         return False
     return bool(actual >= expected if operator == "GTE" else actual <= expected)

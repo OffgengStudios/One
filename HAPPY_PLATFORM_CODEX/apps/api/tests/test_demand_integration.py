@@ -860,3 +860,49 @@ def test_concurrent_material_edits_have_one_winner(engine):
     finally:
         app.dependency_overrides.clear()
         settings.api_cors_origins = original_origins
+
+
+def test_requirement_options_list_values_in_use_most_common_first(db):
+    from app.modules.supply.models import Participant, Person, Skill
+
+    client, user = login(db)
+    for index, (town, skills) in enumerate(
+        [("Tema", ["Excel"]), ("Tema", ["Excel", "Driving"]), ("Accra", ["Excel"])]
+    ):
+        token = uuid4().hex[:10]
+        person = Person(
+            first_name="Synthetic",
+            surname="Option",
+            normalized_name="synthetic option " + token,
+            phone_raw="0241234567",
+            phone_normalized="+2332400" + token[:5],
+            community=town,
+            created_by=user.id,
+        )
+        db.add(person)
+        db.flush()
+        participant = Participant(
+            participant_code="OPT-" + token.upper(),
+            person_id=person.id,
+            sector_code="RETAIL" if index else None,
+            created_by=user.id,
+        )
+        db.add(participant)
+        db.flush()
+        db.add_all(
+            Skill(participant_id=participant.id, skill_name=name, created_by=user.id)
+            for name in skills
+        )
+    db.commit()
+
+    options = client.get("/api/v1/demand/requirement-options")
+    assert options.status_code == 200, options.text
+    body = options.json()
+    assert body["skills"][:2] == ["Excel", "Driving"]
+    assert body["communities"][:2] == ["Tema", "Accra"]
+    assert body["sectors"] == ["RETAIL"]
+    assert "JOB_READY" in body["readiness_statuses"]
+    assert "AVAILABLE" in body["availability_statuses"]
+    # Aggregate values only: nothing that identifies a participant.
+    assert "Synthetic" not in options.text and "OPT-" not in options.text
+    assert TestClient(app).get("/api/v1/demand/requirement-options").status_code == 401

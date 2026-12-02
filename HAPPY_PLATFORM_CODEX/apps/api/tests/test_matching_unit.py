@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from app.modules.demand.models import Requirement
 from app.modules.matching.models import CandidateVacancy
-from app.modules.matching.routes import _match_explanation
+from app.modules.matching.routes import _match_explanation, _matches
 from app.modules.matching.schemas import BulkTransition, CandidateCreate, ScreeningInput
 from app.modules.matching.service import EDGES, PHASE_6, work_bucket
 from app.modules.placement.service import expected_income
@@ -136,3 +136,39 @@ def test_expected_first_income_uses_payroll_frequency_and_cutoff() -> None:
         == datetime(2026, 10, 16, tzinfo=UTC).date()
     )
     assert expected_income(datetime(2026, 10, 9, tzinfo=UTC).date(), "MONTHLY", None) is None
+
+
+def test_text_criteria_ignore_case_and_padding() -> None:
+    assert _matches("Tema", "IN", ["tema ", "Accra"])
+    assert _matches(" TEMA", "EQ", "tema")
+    assert _matches("JOB_READY", "IN", "job_ready")
+    assert not _matches("Kumasi", "IN", ["Tema", "Accra"])
+    assert not _matches(None, "IN", ["Tema"])
+
+
+def test_builder_criteria_shapes_score_as_recruiters_expect() -> None:
+    participant = Participant(readiness_status="JOB_READY", availability_status="AVAILABLE")
+    person = Person(region_code="GH-AA", district_code="TMA", community="Tema")
+
+    def requirement(kind: str, key: str, operator: str, values: list[str]) -> Requirement:
+        return Requirement(
+            criterion_type=kind,
+            criterion_key=key,
+            operator=operator,
+            value_json=values,
+            is_required=True,
+            weight=2,
+        )
+
+    any_skill = requirement("SKILL", "skill", "IN", ["Excel", "Word"])
+    all_skills = requirement("SKILL", "skill", "EQ", ["Excel", "Word"])
+    town = requirement("LOCATION", "community", "IN", ["tema", "Ashaiman"])
+    ready = requirement("PARTICIPANT", "readiness_status", "IN", ["JOB_READY", "DEVELOPING"])
+
+    result = _match_explanation(participant, person, [any_skill, town, ready], {"word"})
+    assert result["match_strength"] == 100 and result["meets_required_criteria"]
+
+    partial = _match_explanation(participant, person, [all_skills], {"word"})
+    assert partial["match_strength"] == 0 and not partial["meets_required_criteria"]
+    complete = _match_explanation(participant, person, [all_skills], {"word", "excel"})
+    assert complete["match_strength"] == 100

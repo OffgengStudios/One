@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
@@ -846,6 +846,40 @@ def owners(db: Database, actor: Current) -> dict[str, Any]:
             for row in rows
             if {"workspace_demand:view", "vacancy:edit"} & permissions_for(row)
         ]
+    }
+
+
+OPTION_LIMIT = 300
+
+
+def _values_in_use(db: Any, column: Any) -> list[str]:
+    """Distinct non-empty values, most common first, so recruiters pick ones that match."""
+    count = func.count().label("uses")
+    rows = db.execute(
+        select(column, count)
+        .where(column.is_not(None), column != "")
+        .group_by(column)
+        .order_by(count.desc(), column)
+        .limit(OPTION_LIMIT)
+    )
+    return [value for value, _ in rows]
+
+
+@router.get("/demand/requirement-options")
+def requirement_options(db: Database, actor: VacRead) -> dict[str, list[str]]:
+    """Choices for the vacancy requirements builder: aggregate values only, no people."""
+    from app.modules.supply.models import Participant, Person, Skill
+    from app.modules.supply.schemas import AvailabilityStatus, ReadinessStatus
+
+    return {
+        "skills": _values_in_use(db, Skill.skill_name),
+        "regions": _values_in_use(db, Person.region_code),
+        "districts": _values_in_use(db, Person.district_code),
+        "communities": _values_in_use(db, Person.community),
+        "sectors": _values_in_use(db, Participant.sector_code),
+        "employment_statuses": _values_in_use(db, Participant.employment_status),
+        "readiness_statuses": list(get_args(ReadinessStatus)),
+        "availability_statuses": list(get_args(AvailabilityStatus)),
     }
 
 

@@ -32,6 +32,12 @@ import {
   vacancyFields,
 } from "@/lib/demand";
 import { DemandForm, Editor } from "./demand-form";
+import {
+  describeRequirement,
+  importanceLabel,
+  RequirementBuilder,
+  toDraft,
+} from "./requirement-builder";
 
 type Kind = "employers" | "vacancies";
 function employerEditor(fields: Field[], user: Me): Editor {
@@ -1507,97 +1513,140 @@ function Requirements({
   canEdit: boolean;
   onEditor: (editor: Editor) => void;
 }) {
+  const client = useQueryClient();
+  const [builder, setBuilder] = useState<{ row?: DemandRecord } | null>(null);
   const query = useQuery({
     queryKey: ["demand", "requirements", path],
     queryFn: () => all<DemandRecord>(path),
   });
+  const rows = [...(query.data ?? [])].sort(
+    (a, b) => Number(a.display_order) - Number(b.display_order),
+  );
+  const rawEditor = (row?: DemandRecord) =>
+    onEditor(
+      row
+        ? {
+            title: "Edit requirement",
+            path: "/vacancy-requirements/" + row.id,
+            method: "PATCH",
+            fields: requirementFields,
+            initial: row,
+            extra: { version: vacancy.version },
+          }
+        : {
+            title: "New requirement",
+            path,
+            fields: requirementFields,
+            initial: {
+              operator: "EQ",
+              is_required: true,
+              weight: 1,
+              display_order: rows.length + 1,
+            },
+            extra: { version: vacancy.version },
+          },
+    );
   return (
     <>
       <div className="mb-4 flex justify-end gap-2">
         <Refresh onClick={() => void query.refetch()} />
         {canEdit && (
-          <button
-            className="command"
-            onClick={() =>
-              onEditor({
-                title: "New requirement",
-                path,
-                fields: requirementFields,
-                initial: {
-                  operator: "EQ",
-                  is_required: true,
-                  weight: 1,
-                  display_order: 0,
-                },
-                extra: { version: vacancy.version },
-              })
-            }
-          >
+          <button className="command" onClick={() => setBuilder({})}>
             <Plus className="h-4 w-4" />
             New requirement
           </button>
         )}
       </div>
+      {rows.length > 0 && (
+        <p className="mb-3 text-xs text-muted">
+          Candidate suggestions rank people who meet every required criterion
+          first, then by how many weighted criteria they match.
+        </p>
+      )}
       <Feedback pending={query.isPending} error={query.error} />
-      {query.data
-        ?.sort((a, b) => Number(a.display_order) - Number(b.display_order))
-        .map((row) => (
-          <div
-            key={row.id}
-            className="data-row flex items-start justify-between gap-4"
-          >
-            <div className="min-w-0">
-              <p className="break-words text-sm font-medium">
-                {display(row.criterion_key)}
-              </p>
-              <p className="mt-1 break-words text-sm">
-                {display(row.operator)} {display(row.value_json)}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                {row.is_required ? "Required" : "Preferred"} | Weight{" "}
-                {display(row.weight)}
-              </p>
-            </div>
-            {canEdit && (
-              <div className="flex shrink-0 gap-1">
-                <button
-                  className="icon-button"
-                  title="Edit requirement"
-                  aria-label={"Edit " + display(row.criterion_key)}
-                  onClick={() =>
-                    onEditor({
-                      title: "Edit requirement",
-                      path: "/vacancy-requirements/" + row.id,
-                      method: "PATCH",
-                      fields: requirementFields,
-                      initial: row,
-                      extra: { version: vacancy.version },
-                    })
-                  }
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  className="icon-button"
-                  title="Archive requirement"
-                  aria-label={"Archive " + display(row.criterion_key)}
-                  onClick={() =>
-                    onEditor({
-                      title: "Archive requirement",
-                      path: "/vacancy-requirements/" + row.id + "/archive",
-                      fields: [reasonField],
-                      extra: { version: vacancy.version },
-                    })
-                  }
-                >
-                  <Archive className="h-4 w-4" />
-                </button>
-              </div>
-            )}
+      {rows.map((row) => (
+        <div
+          key={row.id}
+          className="data-row flex items-start justify-between gap-4"
+        >
+          <div className="min-w-0">
+            <p className="break-words text-sm font-medium">
+              {describeRequirement(row)}
+            </p>
+            <p className="mt-1 flex flex-wrap gap-2 text-xs">
+              <span
+                className={`rounded px-2 py-0.5 ${
+                  row.is_required
+                    ? "bg-primary-soft text-primary"
+                    : "bg-slate-100 text-slate-700"
+                }`}
+              >
+                {row.is_required ? "Required" : "Preferred"}
+              </span>
+              <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">
+                {importanceLabel(row)} importance
+              </span>
+              {!toDraft(row) && (
+                <span className="rounded bg-amber-50 px-2 py-0.5 text-amber-800">
+                  Custom criterion
+                </span>
+              )}
+            </p>
           </div>
-        ))}
+          {canEdit && (
+            <div className="flex shrink-0 gap-1">
+              <button
+                className="icon-button"
+                title="Edit requirement"
+                aria-label={"Edit " + describeRequirement(row)}
+                onClick={() =>
+                  toDraft(row) ? setBuilder({ row }) : rawEditor(row)
+                }
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button
+                className="icon-button"
+                title="Archive requirement"
+                aria-label={"Archive " + describeRequirement(row)}
+                onClick={() =>
+                  onEditor({
+                    title: "Archive requirement",
+                    path: "/vacancy-requirements/" + row.id + "/archive",
+                    fields: [reasonField],
+                    extra: { version: vacancy.version },
+                  })
+                }
+              >
+                <Archive className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
       {query.data?.length === 0 && (
-        <p className="py-8 text-sm text-muted">No requirements recorded</p>
+        <p className="py-8 text-sm text-muted">
+          No requirements yet. Add the skills, locations or readiness this
+          employer needs so candidate suggestions can be ranked.
+        </p>
+      )}
+      {builder && (
+        <RequirementBuilder
+          createPath={path}
+          row={builder.row}
+          vacancyVersion={vacancy.version}
+          nextOrder={rows.length + 1}
+          onClose={() => setBuilder(null)}
+          onSaved={async () => {
+            setBuilder(null);
+            await client.invalidateQueries({ queryKey: ["demand"] });
+          }}
+          onAdvanced={() => {
+            const row = builder.row;
+            setBuilder(null);
+            rawEditor(row);
+          }}
+        />
       )}
     </>
   );
