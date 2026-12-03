@@ -32,6 +32,13 @@ export type Candidate = {
   submitted_at: string | null;
   selected_at: string | null;
   allowed_transitions: string[];
+  stage_entered_at: string;
+  days_in_stage: number;
+  stale: boolean;
+  stale_reason: string | null;
+  match_score: number | null;
+  meets_required_criteria: boolean | null;
+  participant?: Record<string, unknown>;
 };
 
 export type Interview = {

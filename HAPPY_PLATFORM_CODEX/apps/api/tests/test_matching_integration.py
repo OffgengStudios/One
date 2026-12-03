@@ -629,3 +629,37 @@ def test_suggestions_rank_the_whole_pool_before_paging(db: Session) -> None:
 
     invalid = client.post(f"/api/v1/vacancies/{vacancy.id}/match-suggestions?cursor=bm9wZQ")
     assert invalid.status_code == 422
+
+
+def test_pipeline_cards_carry_stage_time_score_and_stale_flag(db: Session) -> None:
+    client, user = login(db)
+    participant, vacancy = parents(db, user, complete=True)
+    db.add(
+        Requirement(
+            vacancy_id=vacancy.id,
+            criterion_type="SKILL",
+            criterion_key="skill",
+            operator="IN",
+            value_json=["Excel"],
+            is_required=True,
+            weight=1,
+            display_order=1,
+            created_by=user.id,
+        )
+    )
+    db.add(Skill(participant_id=participant.id, skill_name="Excel", created_by=user.id))
+    db.commit()
+    row = create_candidate(client, participant, vacancy, user)
+    card = client.get(f"/api/v1/candidate-vacancies?vacancy_id={vacancy.id}").json()["items"][0]
+    assert card["id"] == row["id"] and card["days_in_stage"] == 0
+    assert card["stage_entered_at"] and not card["stale"]
+    assert card["match_score"] == 100 and card["meets_required_criteria"] is True
+
+    db.execute(
+        update(CandidateVacancy)
+        .where(CandidateVacancy.id == UUID(str(row["id"])))
+        .values(next_action_due_at=datetime.now(UTC) - timedelta(days=1))
+    )
+    db.commit()
+    detail = client.get(f"/api/v1/candidate-vacancies/{row['id']}").json()
+    assert detail["stale"] and detail["stale_reason"] == "Next action overdue"

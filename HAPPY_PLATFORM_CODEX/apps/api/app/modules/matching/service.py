@@ -6,10 +6,10 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import Request
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.modules.demand.models import Organization, Vacancy
+from app.modules.demand.models import Organization, Requirement, Vacancy
 from app.modules.demand.schemas import json_value
 from app.modules.demand.service import assignable, changed, fail, get_record, writable
 from app.modules.iam.dependencies import Principal
@@ -25,7 +25,8 @@ from app.modules.matching.models import (
     InterviewHistory,
     Screening,
 )
-from app.modules.supply.models import Participant, Person
+from app.modules.matching.scoring import _match_explanation
+from app.modules.supply.models import Participant, Person, Skill
 from app.modules.supply.service import assert_submission_eligible, full_name, participant_view
 
 PHASE_6 = {"STARTED", "AWAITING_FIRST_INCOME", "CONFIRMED_PLACEMENT"}
@@ -139,6 +140,88 @@ def validate_owner(db: Session, identifier: UUID | None) -> None:
             fail("INVALID_OWNER", "Choose staff with candidate and parent-record access.", 422)
 
 
+# Days a candidate may sit in a stage before the board flags them; long waits are
+# normal while a placement starts or first income is due.
+STALE_AFTER_DAYS = {"INTERVIEW": 10, "EMPLOYER_DECISION": 10, "STARTED": 35}
+STALE_AFTER_DAYS["AWAITING_FIRST_INCOME"] = 35
+DEFAULT_STALE_DAYS = 7
+FINISHED = TERMINAL | {"CONFIRMED_PLACEMENT"}
+
+
+def board_signals(db: Session, rows: list[CandidateVacancy]) -> dict[UUID, dict[str, Any]]:
+    """Time in stage, stale flag and live advisory score for each candidate card."""
+    identifiers = [row.id for row in rows]
+    entered = dict(
+        db.execute(
+            select(CandidateHistory.candidate_vacancy_id, func.max(CandidateHistory.occurred_at))
+            .where(
+                CandidateHistory.candidate_vacancy_id.in_(identifiers),
+                or_(
+                    CandidateHistory.from_status.is_(None),
+                    CandidateHistory.from_status != CandidateHistory.to_status,
+                ),
+            )
+            .group_by(CandidateHistory.candidate_vacancy_id)
+        ).all()
+    )
+    requirements: dict[UUID, list[Requirement]] = {}
+    for requirement in db.scalars(
+        select(Requirement)
+        .where(
+            Requirement.vacancy_id.in_({row.vacancy_id for row in rows}),
+            Requirement.archived_at.is_(None),
+        )
+        .order_by(Requirement.display_order, Requirement.id)
+    ):
+        requirements.setdefault(requirement.vacancy_id, []).append(requirement)
+    skills: dict[UUID, set[str]] = {}
+    for skill in db.scalars(
+        select(Skill).where(
+            Skill.participant_id.in_({row.participant_id for row in rows}),
+            Skill.archived_at.is_(None),
+        )
+    ):
+        values = skills.setdefault(skill.participant_id, set())
+        values.add(skill.skill_name.casefold())
+        if skill.skill_code:
+            values.add(skill.skill_code.casefold())
+    current = now()
+    return {
+        row.id: {
+            "entered": entered.get(row.id) or row.created_at,
+            "requirements": requirements.get(row.vacancy_id, []),
+            "skills": skills.get(row.participant_id, set()),
+            "now": current,
+        }
+        for row in rows
+    }
+
+
+def _signals(
+    row: CandidateVacancy, participant: Participant, person: Person, raw: dict[str, Any]
+) -> dict[str, Any]:
+    days = max(0, (raw["now"] - raw["entered"]).days)
+    stale_reason = None
+    if row.status not in FINISHED:
+        if row.next_action_due_at and row.next_action_due_at < raw["now"]:
+            stale_reason = "Next action overdue"
+        elif days >= STALE_AFTER_DAYS.get(row.status, DEFAULT_STALE_DAYS):
+            stale_reason = f"No movement for {days} days"
+    score = (
+        _match_explanation(participant, person, raw["requirements"], raw["skills"])
+        if raw["requirements"]
+        else None
+    )
+    return {
+        "stage_entered_at": json_value(raw["entered"]),
+        "days_in_stage": days,
+        "stale": stale_reason is not None,
+        "stale_reason": stale_reason,
+        "match_score": score["match_strength"] if score else None,
+        "meets_required_criteria": score["meets_required_criteria"] if score else None,
+    }
+
+
 def candidate_views(db: Session, rows: list[CandidateVacancy]) -> list[dict[str, Any]]:
     if not rows:
         return []
@@ -164,6 +247,7 @@ def candidate_views(db: Session, rows: list[CandidateVacancy]) -> list[dict[str,
             select(User).where(User.id.in_({row.owner_id for row in rows if row.owner_id}))
         )
     }
+    signals = board_signals(db, rows)
     return [
         {
             **{key: json_value(getattr(row, key)) for key in CANDIDATE_FIELDS},
@@ -178,6 +262,7 @@ def candidate_views(db: Session, rows: list[CandidateVacancy]) -> list[dict[str,
             "allowed_transitions": sorted(
                 EDGES.get(row.status, set()) - {"QUALIFIED", "INTERVIEW", "SELECTED"}
             ),
+            **_signals(row, *people[row.participant_id], signals[row.id]),
         }
         for row in rows
     ]

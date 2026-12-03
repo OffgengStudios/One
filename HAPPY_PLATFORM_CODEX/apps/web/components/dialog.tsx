@@ -9,12 +9,14 @@ export function Dialog({
   children,
   placement = "center",
   initialFocus,
+  wide = false,
 }: {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
   placement?: "center" | "sheet" | "action";
   initialFocus?: RefObject<HTMLElement | null>;
+  wide?: boolean;
 }) {
   const reference = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -54,7 +56,8 @@ export function Dialog({
       className={
         "overflow-y-auto border border-border bg-white p-0 shadow-xl backdrop:bg-black/30 " +
         (placement === "action"
-          ? "fixed inset-y-0 left-0 right-0 m-0 h-dvh max-h-dvh w-full max-w-none rounded-none md:left-auto md:max-w-xl"
+          ? "fixed inset-y-0 left-0 right-0 m-0 h-dvh max-h-dvh w-full max-w-none rounded-none md:left-auto " +
+            (wide ? "md:max-w-3xl" : "md:max-w-xl")
           : placement === "sheet"
             ? "fixed inset-x-0 bottom-0 top-auto m-0 max-h-[80dvh] w-full max-w-none rounded-t-lg"
             : "m-auto max-h-[90dvh] w-[calc(100%-32px)] max-w-xl rounded-md")

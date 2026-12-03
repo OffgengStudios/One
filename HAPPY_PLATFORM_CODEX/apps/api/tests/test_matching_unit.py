@@ -172,3 +172,42 @@ def test_builder_criteria_shapes_score_as_recruiters_expect() -> None:
     assert partial["match_strength"] == 0 and not partial["meets_required_criteria"]
     complete = _match_explanation(participant, person, [all_skills], {"word", "excel"})
     assert complete["match_strength"] == 100
+
+
+def test_board_signals_flag_stale_and_overdue_cards() -> None:
+    from datetime import timedelta
+
+    from app.modules.matching.service import _signals
+
+    current = datetime(2026, 12, 3, 12, tzinfo=UTC)
+    participant = Participant(readiness_status="JOB_READY", availability_status="AVAILABLE")
+    person = Person(community="Tema")
+    skill = Requirement(
+        criterion_type="SKILL",
+        criterion_key="skill",
+        operator="IN",
+        value_json=["Excel"],
+        is_required=True,
+        weight=2,
+    )
+
+    def card(status: str, days: int, due: datetime | None = None) -> dict[str, object]:
+        row = CandidateVacancy(status=status, next_action_due_at=due)
+        raw = {
+            "entered": current - timedelta(days=days),
+            "requirements": [skill],
+            "skills": {"excel"},
+            "now": current,
+        }
+        return _signals(row, participant, person, raw)
+
+    fresh = card("RECRUITER_REVIEW", 2)
+    assert fresh["days_in_stage"] == 2 and not fresh["stale"]
+    assert fresh["match_score"] == 100 and fresh["meets_required_criteria"]
+    assert card("RECRUITER_REVIEW", 7)["stale_reason"] == "No movement for 7 days"
+    # Waiting for a start date or first income is normal for weeks.
+    assert not card("AWAITING_FIRST_INCOME", 20)["stale"]
+    assert card("AWAITING_FIRST_INCOME", 40)["stale"]
+    overdue = card("PRE_SCREEN", 1, current - timedelta(hours=2))
+    assert overdue["stale_reason"] == "Next action overdue"
+    assert not card("REJECTED", 60)["stale"] and not card("CONFIRMED_PLACEMENT", 60)["stale"]

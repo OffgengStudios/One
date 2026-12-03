@@ -151,14 +151,17 @@ test("Demand staff completes an employer-to-vacancy workflow", async ({
     .getByRole("button", { name: "New requirement", exact: true })
     .click();
   dialog = page.getByRole("dialog", { name: "New requirement" });
-  await dialog.getByLabel("Criterion type").fill("SKILL");
-  await dialog.getByLabel("Criterion key").fill("manual_driving");
-  await dialog.getByLabel("Value (JSON)").fill("true");
   await dialog
-    .getByLabel("Reason", { exact: true })
+    .getByRole("combobox", { name: "Skill", exact: true })
+    .fill("Driving");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await dialog
+    .getByLabel("Reason for the change (optional)", { exact: true })
     .fill("Employer specification");
   await save(page, "New requirement");
-  await expect(page.getByText("manual_driving", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Has skill: Driving", { exact: true }),
+  ).toBeVisible();
   await vacancyStatus(page, "PENDING_CONFIRMATION");
   await vacancyStatus(page, "ACTIVE");
   await page.getByRole("button", { name: "Edit", exact: true }).click();

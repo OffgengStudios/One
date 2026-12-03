@@ -89,6 +89,11 @@ test("Matching staff qualifies, submits, interviews and selects a candidate", as
     .getByLabel("Location or link", { exact: true })
     .fill("https://meet.example.test/browser");
   await save(page, "Schedule interview");
+  // Candidates open in a side panel over the board; close it to navigate.
+  await page
+    .getByRole("dialog", { name: "Candidate", exact: true })
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
 
   await navigate(page, "Interviews");
   await page.getByLabel("Interview date", { exact: true }).fill("2026-10-12");

@@ -9,6 +9,9 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
+  Clock,
+  Phone,
+  TriangleAlert,
   Columns3,
   List,
   Plus,
@@ -34,6 +37,7 @@ import {
   SuggestionPage,
 } from "@/lib/matching";
 import { DemandForm, Editor } from "./demand-form";
+import { Dialog } from "./dialog";
 
 type History = {
   id: string;
@@ -131,15 +135,27 @@ export function MatchingWorkspace({ view, user }: { view: string; user: Me }) {
   }
   return (
     <div className="min-w-0">
-      {selected ? (
-        <CandidateDetail
-          id={selected}
-          user={user}
-          owners={owners.data ?? []}
-          onBack={() => setSelected(null)}
-          onEditor={setEditor}
-        />
-      ) : screen === "dashboard" ? (
+      {selected && (
+        <Dialog
+          title="Candidate"
+          placement="action"
+          wide
+          onClose={() => setSelected(null)}
+        >
+          <div className="p-5">
+            <CandidateDetail
+              id={selected}
+              user={user}
+              owners={owners.data ?? []}
+              onBack={() => setSelected(null)}
+              onEditor={setEditor}
+              onOpen={setSelected}
+              inPanel
+            />
+          </div>
+        </Dialog>
+      )}
+      {screen === "dashboard" ? (
         <MatchingDashboard
           onOpen={(status) => {
             setPipelineStatus(status);
@@ -743,10 +759,25 @@ function StageColumn({
   rows: Candidate[];
   onOpen: (id: string) => void;
 }) {
+  const average = rows.length
+    ? Math.round(
+        rows.reduce((total, row) => total + (row.days_in_stage ?? 0), 0) /
+          rows.length,
+      )
+    : null;
+  const stale = rows.filter((row) => row.stale).length;
   return (
     <section className="min-w-0" aria-label={label(stage)}>
       <h3 className="sticky top-0 border-b border-border bg-background px-1 pb-3 text-sm font-semibold">
         {label(stage)} <span className="ml-1 text-muted">{rows.length}</span>
+        {rows.length > 0 && (
+          <span className="mt-1 flex gap-2 text-xs font-normal text-muted">
+            <span title="Average days in this stage">avg {average}d</span>
+            {stale > 0 && (
+              <span className="text-amber-700">{stale} need attention</span>
+            )}
+          </span>
+        )}
       </h3>
       <div className="space-y-2 pt-3">
         {rows.map((row) => (
@@ -755,6 +786,14 @@ function StageColumn({
       </div>
     </section>
   );
+}
+
+function scoreTone(row: Candidate) {
+  if (row.match_score === null) return "bg-slate-100 text-slate-700";
+  if (!row.meets_required_criteria) return "bg-red-50 text-red-800";
+  return row.match_score >= 75
+    ? "bg-green-50 text-green-800"
+    : "bg-amber-50 text-amber-800";
 }
 
 function CandidateCard({
@@ -766,18 +805,44 @@ function CandidateCard({
 }) {
   return (
     <button
-      className="w-full rounded-md border border-border bg-white p-3 text-left transition hover:border-primary hover:shadow-sm"
+      className={`w-full rounded-md border bg-white p-3 text-left transition hover:border-primary hover:shadow-sm ${
+        row.stale ? "border-amber-400" : "border-border"
+      }`}
       onClick={() => onOpen(row.id)}
     >
-      <span className="block break-words text-sm font-semibold">
-        {row.participant_name}
+      <span className="flex items-start justify-between gap-2">
+        <span className="block min-w-0 break-words text-sm font-semibold">
+          {row.participant_name}
+        </span>
+        {row.match_score !== null && (
+          <span
+            className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums ${scoreTone(row)}`}
+            title={
+              row.meets_required_criteria
+                ? "Advisory match score"
+                : "Advisory match score: a required criterion is missing"
+            }
+          >
+            {row.match_score}%
+          </span>
+        )}
       </span>
       <span className="mt-1 block break-words text-xs text-muted">
         {row.vacancy_title} | {row.organization_name}
       </span>
+      {row.stale && (
+        <span className="mt-2 flex items-center gap-1 text-xs text-amber-800">
+          <TriangleAlert className="h-3 w-3" aria-hidden="true" />
+          {row.stale_reason}
+        </span>
+      )}
       <span className="mt-3 flex justify-between gap-2 text-xs text-muted">
-        <span>{label(row.priority)}</span>
-        <span>{row.owner_name ?? "Unassigned"}</span>
+        <span className="flex items-center gap-1" title="Days in this stage">
+          <Clock className="h-3 w-3" aria-hidden="true" />
+          {row.days_in_stage}d
+          {row.priority !== "NORMAL" && <> | {label(row.priority)}</>}
+        </span>
+        <span className="truncate">{row.owner_name ?? "Unassigned"}</span>
       </span>
     </button>
   );
@@ -819,8 +884,17 @@ function CandidateRows({
                 {row.vacancy_title} | {row.organization_name}
               </span>
             </span>
-            <span className="shrink-0 text-xs text-muted">
+            <span className="shrink-0 text-right text-xs text-muted">
               {label(row.status)}
+              <span className="mt-1 block">
+                {row.match_score !== null && <>{row.match_score}% | </>}
+                {row.days_in_stage}d in stage
+              </span>
+              {row.stale && (
+                <span className="mt-1 block text-amber-800">
+                  {row.stale_reason}
+                </span>
+              )}
             </span>
           </button>
         </div>
@@ -882,12 +956,16 @@ function CandidateDetail({
   owners,
   onBack,
   onEditor,
+  onOpen,
+  inPanel = false,
 }: {
   id: string;
   user: Me;
   owners: Option[];
   onBack: () => void;
   onEditor: (value: Editor) => void;
+  onOpen?: (id: string) => void;
+  inPanel?: boolean;
 }) {
   const query = useQuery({
     queryKey: ["matching", "candidate", id],
@@ -907,6 +985,16 @@ function CandidateDetail({
       all<Decision>(`/candidate-vacancies/${id}/employer-decisions`),
   });
   const row = query.data;
+  const others = useQuery({
+    queryKey: ["matching", "participant-pipelines", row?.participant_id],
+    queryFn: () =>
+      all<Candidate>(
+        `/candidate-vacancies?participant_id=${row?.participant_id}`,
+      ),
+    enabled: Boolean(row?.participant_id),
+  });
+  const otherRows = (others.data ?? []).filter((item) => item.id !== id);
+  const person = row?.participant ?? {};
   const canEdit = user.permissions.includes("candidate_pipeline:edit");
   const canInterviewView = user.permissions.includes("interview:view");
   const canInterviewEdit =
@@ -935,9 +1023,11 @@ function CandidateDetail({
     });
   return (
     <>
-      <button className="command mb-5" onClick={onBack}>
-        Back to pipeline
-      </button>
+      {!inPanel && (
+        <button className="command mb-5" onClick={onBack}>
+          Back to pipeline
+        </button>
+      )}
       <Feedback pending={query.isPending} error={query.error} />
       {row && (
         <>
@@ -1098,6 +1188,66 @@ function CandidateDetail({
               ))}
             </div>
           )}
+          <div className="mb-5 flex flex-wrap gap-2 text-xs">
+            {row.match_score !== null && (
+              <span
+                className={`rounded px-2 py-1 font-semibold ${scoreTone(row)}`}
+              >
+                {row.match_score}% match
+                {row.meets_required_criteria
+                  ? ""
+                  : " (missing a required criterion)"}
+              </span>
+            )}
+            <span className="rounded bg-slate-100 px-2 py-1 text-slate-700">
+              {row.days_in_stage} days in {label(row.status).toLowerCase()}
+            </span>
+            {row.stale && (
+              <span className="flex items-center gap-1 rounded bg-amber-50 px-2 py-1 text-amber-800">
+                <TriangleAlert className="h-3 w-3" aria-hidden="true" />
+                {row.stale_reason}
+              </span>
+            )}
+          </div>
+          <dl className="mb-5 grid gap-5 sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-muted">Phone</dt>
+              <dd className="mt-1 text-sm">
+                {person.phone_raw ? (
+                  <a
+                    className="flex items-center gap-1 text-primary hover:underline"
+                    href={
+                      "tel:" +
+                      String(person.phone_normalized ?? person.phone_raw)
+                    }
+                  >
+                    <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                    {String(person.phone_raw)}
+                  </a>
+                ) : (
+                  "Not recorded"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Lives in</dt>
+              <dd className="mt-1 text-sm">
+                {String(
+                  person.community ?? person.district_code ?? "Not recorded",
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Readiness</dt>
+              <dd className="mt-1 text-sm">
+                {person.readiness_status
+                  ? `${label(String(person.readiness_status))} | ${label(
+                      String(person.availability_status ?? "UNKNOWN"),
+                    )}`
+                  : "Not recorded"}
+              </dd>
+            </div>
+          </dl>
           <dl className="grid gap-5 border-y border-border py-5 sm:grid-cols-3">
             <div>
               <dt className="text-xs text-muted">Owner</dt>
@@ -1114,6 +1264,37 @@ function CandidateDetail({
               </dd>
             </div>
           </dl>
+          <section className="mt-8">
+            <h3 className="mb-3 text-base font-semibold">
+              Other vacancies{" "}
+              <span className="text-sm font-normal text-muted">
+                {otherRows.length}
+              </span>
+            </h3>
+            {otherRows.map((item) => (
+              <button
+                key={item.id}
+                className="data-row flex w-full items-center justify-between gap-4 text-left hover:text-primary"
+                onClick={() => onOpen?.(item.id)}
+                disabled={!onOpen}
+              >
+                <span className="min-w-0 text-sm">
+                  {item.vacancy_title}
+                  <span className="block text-xs text-muted">
+                    {item.organization_name}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-muted">
+                  {label(item.status)}
+                </span>
+              </button>
+            ))}
+            {others.isSuccess && !otherRows.length && (
+              <p className="border-b border-border py-4 text-sm text-muted">
+                Not in any other pipeline
+              </p>
+            )}
+          </section>
           <section className="mt-8">
             <h3 className="mb-3 text-base font-semibold">Recorded evidence</h3>
             <Feedback
