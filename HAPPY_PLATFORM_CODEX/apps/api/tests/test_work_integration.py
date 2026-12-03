@@ -167,3 +167,54 @@ def test_handoff_rejects_unknown_or_same_workstream(db: Session) -> None:
         client.post("/api/v1/handoffs", json={**base, "to_workstream": "UNKNOWN"}).status_code
         == 422
     )
+
+
+def test_saved_views_are_private_unless_shared_and_owner_controlled(db: Session) -> None:
+    owner, _ = login(db, "DEMAND")
+    colleague, _ = login(db, "DEMAND")
+
+    created = owner.post(
+        "/api/v1/saved-views",
+        json={
+            "list_key": "employers",
+            "name": "  Accra hospitality  ",
+            "filters": {"status": "ACTIVE", "location": "Accra", "q": "", "mine": False},
+        },
+    )
+    assert created.status_code == 201, created.text
+    view = created.json()
+    # Names are trimmed and empty filters dropped so views compare cleanly.
+    assert view["name"] == "Accra hospitality" and view["mine"]
+    assert view["filters"] == {"status": "ACTIVE", "location": "Accra"}
+    duplicate = owner.post(
+        "/api/v1/saved-views",
+        json={"list_key": "employers", "name": "Accra hospitality", "filters": {}},
+    )
+    assert duplicate.status_code == 409
+
+    listed = colleague.get("/api/v1/saved-views", params={"list_key": "employers"}).json()
+    assert view["id"] not in {item["id"] for item in listed["items"]}
+    assert (
+        colleague.patch(f"/api/v1/saved-views/{view['id']}", json={"name": "Hijack"}).status_code
+        == 404
+    )
+
+    shared = owner.patch(f"/api/v1/saved-views/{view['id']}", json={"shared": True})
+    assert shared.status_code == 200 and shared.json()["shared"]
+    seen = colleague.get("/api/v1/saved-views", params={"list_key": "employers"}).json()
+    entry = next(item for item in seen["items"] if item["id"] == view["id"])
+    assert not entry["mine"] and entry["owner_name"]
+    assert (
+        colleague.patch(f"/api/v1/saved-views/{view['id']}", json={"name": "Hijack"}).status_code
+        == 403
+    )
+    assert colleague.delete(f"/api/v1/saved-views/{view['id']}").status_code == 403
+    assert not owner.get("/api/v1/saved-views", params={"list_key": "vacancies"}).json()["items"]
+
+    invalid = owner.post(
+        "/api/v1/saved-views",
+        json={"list_key": "employers", "name": "Bad", "filters": {"Not Valid": "x"}},
+    )
+    assert invalid.status_code == 422
+    assert owner.delete(f"/api/v1/saved-views/{view['id']}").status_code == 204
+    assert db.scalar(select(AuditEvent).where(AuditEvent.event_code == "saved_view.deleted"))

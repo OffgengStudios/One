@@ -61,6 +61,8 @@ def participants(
     owner_id: UUID | None = None,
     archived: bool = False,
     pending_only: bool = False,
+    location: Annotated[str, Query(max_length=200)] = "",
+    skill: Annotated[str, Query(max_length=200)] = "",
     limit: Limit = 25,
     cursor: str | None = None,
 ) -> dict[str, Any]:
@@ -77,6 +79,25 @@ def participants(
             (Person.normalized_name.ilike(search))
             | Participant.participant_code.ilike(search)
             | Person.phone_normalized.ilike(search)
+        )
+    if location:
+        place = "%" + location.strip().replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(
+            Person.community.ilike(place)
+            | Person.district_code.ilike(place)
+            | Person.region_code.ilike(place)
+        )
+    if skill:
+        query = query.where(
+            select(Skill.id)
+            .where(
+                Skill.participant_id == Participant.id,
+                Skill.archived_at.is_(None),
+                Skill.skill_name.ilike(
+                    "%" + skill.strip().replace("%", "\\%").replace("_", "\\_") + "%"
+                ),
+            )
+            .exists()
         )
     if pending_only:
         query = query.where(

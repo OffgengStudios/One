@@ -145,12 +145,23 @@ def organizations(
     owner_id: UUID | None = None,
     archived: bool = False,
     pipeline_only: bool = False,
+    sector: Search = "",
+    location: Search = "",
     limit: Limit = 25,
     cursor: str | None = None,
 ) -> dict[str, Any]:
     query = select(Organization).where(
         Organization.archived_at.is_not(None) if archived else Organization.archived_at.is_(None)
     )
+    if sector:
+        query = query.where(func.lower(Organization.sector_code) == sector.strip().lower())
+    if location:
+        place = "%" + location.strip().replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(
+            Organization.community.ilike(place)
+            | Organization.district_code.ilike(place)
+            | Organization.region_code.ilike(place)
+        )
     if q:
         query = query.where(
             Organization.name.ilike("%" + q.replace("%", "\\%").replace("_", "\\_") + "%")
@@ -510,10 +521,18 @@ def vacancies(
     priority: Literal["NORMAL", "HIGH", "URGENT"] | None = None,
     owner_id: UUID | None = None,
     open_only: bool = False,
+    location: Search = "",
     limit: Limit = 25,
     cursor: str | None = None,
 ) -> dict[str, Any]:
     query = select(Vacancy).where(Vacancy.archived_at.is_(None))
+    if location:
+        place = "%" + location.strip().replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.where(
+            Vacancy.location_community.ilike(place)
+            | Vacancy.location_district_code.ilike(place)
+            | Vacancy.location_region_code.ilike(place)
+        )
     if q:
         query = query.where(
             Vacancy.title.ilike("%" + q.replace("%", "\\%").replace("_", "\\_") + "%")

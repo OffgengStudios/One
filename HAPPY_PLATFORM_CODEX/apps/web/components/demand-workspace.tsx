@@ -34,6 +34,7 @@ import {
   vacancyFields,
 } from "@/lib/demand";
 import { DemandForm, Editor } from "./demand-form";
+import { SavedViews, ViewFilters } from "./saved-views";
 import {
   InteractionTimeline,
   LogInteraction,
@@ -594,6 +595,31 @@ function RecordList({
   const [mine, setMine] = useState(false);
   const [archived, setArchived] = useState(false);
   const [pipeline, setPipeline] = useState(false);
+  const [sector, setSector] = useState("");
+  const [location, setLocation] = useState("");
+  const [priority, setPriority] = useState("");
+  const current: ViewFilters = {
+    q: search,
+    status,
+    mine,
+    archived,
+    pipeline,
+    sector,
+    location,
+    priority,
+  };
+  const applyView = (view: ViewFilters) => {
+    setSearch(String(view.q ?? ""));
+    setStatus(String(view.status ?? ""));
+    setMine(Boolean(view.mine));
+    setArchived(Boolean(view.archived));
+    setPipeline(Boolean(view.pipeline));
+    setSector(String(view.sector ?? ""));
+    setLocation(String(view.location ?? ""));
+    setPriority(String(view.priority ?? ""));
+    setCursor(null);
+    setPrevious([]);
+  };
   const options =
     kind === "employers"
       ? [
@@ -625,6 +651,9 @@ function RecordList({
     ...(mine ? { owner_id: user.id } : {}),
     ...(archived ? { archived: "true" } : {}),
     ...(pipeline ? { pipeline_only: "true" } : {}),
+    ...(sector ? { sector } : {}),
+    ...(location ? { location } : {}),
+    ...(priority ? { priority } : {}),
   });
   if (!status) params.delete("status");
   const path = pathFor(kind) + "?" + params;
@@ -667,6 +696,9 @@ function RecordList({
               </button>
             )}
         </div>
+      </div>
+      <div className="mb-3">
+        <SavedViews listKey={kind} current={current} onApply={applyView} />
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <label className="relative min-w-0 flex-1 sm:max-w-sm">
@@ -727,6 +759,48 @@ function RecordList({
             />
             Archived
           </label>
+        )}
+        {kind === "employers" && (
+          <input
+            className="field max-w-40"
+            aria-label="Sector"
+            placeholder="Sector"
+            maxLength={60}
+            value={sector}
+            onChange={(event) => {
+              setSector(event.target.value);
+              reset();
+            }}
+          />
+        )}
+        <input
+          className="field max-w-40"
+          aria-label="Location"
+          placeholder="Location"
+          maxLength={150}
+          value={location}
+          onChange={(event) => {
+            setLocation(event.target.value);
+            reset();
+          }}
+        />
+        {kind === "vacancies" && (
+          <select
+            className="field max-w-40"
+            aria-label="Priority"
+            value={priority}
+            onChange={(event) => {
+              setPriority(event.target.value);
+              reset();
+            }}
+          >
+            <option value="">Any priority</option>
+            {["NORMAL", "HIGH", "URGENT"].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
         )}
       </div>
       <Feedback pending={query.isPending} error={query.error} />

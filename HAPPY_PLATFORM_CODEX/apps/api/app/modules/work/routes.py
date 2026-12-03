@@ -2,16 +2,16 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.core.errors import ApiError
 from app.modules.demand.service import changed, writable
-from app.modules.iam.dependencies import Database, Principal, require
-from app.modules.iam.models import now
-from app.modules.iam.service import page_query
+from app.modules.iam.dependencies import Current, Database, Principal, require
+from app.modules.iam.models import User, now
+from app.modules.iam.service import audit, page_query
 from app.modules.work import schemas as data
 from app.modules.work import service as s
-from app.modules.work.models import Handoff, Notification, Task
+from app.modules.work.models import Handoff, Notification, SavedView, Task
 
 router = APIRouter(tags=["work"])
 TaskRead = Annotated[Principal, Depends(require("task:view"))]
@@ -172,3 +172,106 @@ def read_notification(
     changed(row, actor.user.id)
     db.commit()
     return s.view(row)
+
+
+def _view(row: SavedView, owner: str | None, me: UUID) -> dict[str, Any]:
+    return {
+        "id": str(row.id),
+        "list_key": row.list_key,
+        "name": row.name,
+        "filters": row.filters,
+        "shared": row.shared,
+        "mine": row.owner_id == me,
+        "owner_name": owner,
+        "updated_at": row.updated_at.isoformat(),
+    }
+
+
+def _own_view(db: Any, identifier: UUID, principal: Principal) -> SavedView:
+    row: SavedView | None = db.get(SavedView, identifier)
+    if not row or (row.owner_id != principal.user.id and not row.shared):
+        raise ApiError(404, "RECORD_NOT_FOUND", "The saved view does not exist.")
+    if row.owner_id != principal.user.id:
+        raise ApiError(403, "PERMISSION_DENIED", "Only the owner can change this view.")
+    return row
+
+
+@router.get("/saved-views")
+def saved_views(db: Database, principal: Current, list_key: data.ListKey) -> dict[str, Any]:
+    """Your views and views other staff shared, for one list."""
+    rows = db.execute(
+        select(SavedView, User.full_name)
+        .join(User, User.id == SavedView.owner_id)
+        .where(
+            SavedView.list_key == list_key,
+            or_(SavedView.owner_id == principal.user.id, SavedView.shared.is_(True)),
+        )
+        .order_by(SavedView.name, SavedView.id)
+        .limit(200)
+    ).all()
+    return {"items": [_view(row, owner, principal.user.id) for row, owner in rows]}
+
+
+@router.post("/saved-views", status_code=201)
+def saved_view_create(
+    values: data.SavedViewCreate, db: Database, principal: Current, request: Request
+) -> dict[str, Any]:
+    exists = db.scalar(
+        select(SavedView.id).where(
+            SavedView.owner_id == principal.user.id,
+            SavedView.list_key == values.list_key,
+            SavedView.name == values.name,
+        )
+    )
+    if exists:
+        raise ApiError(409, "DUPLICATE_VIEW", "You already have a view with this name.")
+    row = SavedView(owner_id=principal.user.id, **values.model_dump())
+    db.add(row)
+    db.flush()
+    audit(db, "saved_view.created", principal.user.id, "saved_views", row.id, request)
+    db.commit()
+    return _view(row, principal.user.full_name, principal.user.id)
+
+
+@router.patch("/saved-views/{identifier}")
+def saved_view_update(
+    identifier: UUID,
+    values: data.SavedViewUpdate,
+    db: Database,
+    principal: Current,
+    request: Request,
+) -> dict[str, Any]:
+    row = _own_view(db, identifier, principal)
+    changes = values.model_dump(exclude_none=True)
+    if "name" in changes and changes["name"] != row.name:
+        clash = db.scalar(
+            select(SavedView.id).where(
+                SavedView.owner_id == principal.user.id,
+                SavedView.list_key == row.list_key,
+                SavedView.name == changes["name"],
+            )
+        )
+        if clash:
+            raise ApiError(409, "DUPLICATE_VIEW", "You already have a view with this name.")
+    for key, value in changes.items():
+        setattr(row, key, value)
+    row.updated_at = now()
+    audit(
+        db,
+        "saved_view.updated",
+        principal.user.id,
+        "saved_views",
+        row.id,
+        request,
+        changes={"fields": sorted(changes)},
+    )
+    db.commit()
+    return _view(row, principal.user.full_name, principal.user.id)
+
+
+@router.delete("/saved-views/{identifier}", status_code=204)
+def saved_view_delete(identifier: UUID, db: Database, principal: Current, request: Request) -> None:
+    row = _own_view(db, identifier, principal)
+    audit(db, "saved_view.deleted", principal.user.id, "saved_views", row.id, request)
+    db.delete(row)
+    db.commit()

@@ -663,3 +663,17 @@ def test_pipeline_cards_carry_stage_time_score_and_stale_flag(db: Session) -> No
     db.commit()
     detail = client.get(f"/api/v1/candidate-vacancies/{row['id']}").json()
     assert detail["stale"] and detail["stale_reason"] == "Next action overdue"
+
+
+def test_participant_list_filters_by_location_and_skill(db: Session) -> None:
+    client, user = login(db, "SUPPLY")
+    tema, _ = parents(db, user, complete=True)
+    other, _ = parents(db, user, complete=True)
+    db.get(Person, tema.person_id).community = "Tema Community 1"
+    db.add(Skill(participant_id=tema.id, skill_name="Customer service", created_by=user.id))
+    db.add(Skill(participant_id=other.id, skill_name="Driving", created_by=user.id))
+    db.commit()
+    by_place = client.get("/api/v1/participants", params={"location": "tema"}).json()["items"]
+    assert [row["id"] for row in by_place] == [str(tema.id)]
+    by_skill = client.get("/api/v1/participants", params={"skill": "customer"}).json()["items"]
+    assert [row["id"] for row in by_skill] == [str(tema.id)]

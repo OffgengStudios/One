@@ -1020,3 +1020,24 @@ def test_interactions_log_next_steps_and_order_my_follow_ups(db):
     assert db.scalar(
         select(AuditEvent).where(AuditEvent.event_code == "organization.interaction_logged")
     )
+
+
+def test_employer_and_vacancy_lists_filter_by_sector_and_location(db):
+    client, _ = login(db)
+    accra = create_employer(
+        client,
+        name="Synthetic Accra Hotel",
+        sector_code="HOSPITALITY",
+        community="Osu, Accra",
+    )
+    create_employer(
+        client, name="Synthetic Tema Works", sector_code="MANUFACTURING", community="Tema"
+    )
+    found = client.get(
+        "/api/v1/organizations", params={"sector": "hospitality", "location": "accra"}
+    ).json()["items"]
+    assert [row["id"] for row in found] == [accra["id"]]
+    vacancy = create_vacancy(client, accra, location_community="Osu")
+    create_vacancy(client, accra, title="Porter", location_community="Kumasi")
+    near = client.get("/api/v1/vacancies", params={"location": "osu"}).json()["items"]
+    assert [row["id"] for row in near] == [vacancy["id"]]

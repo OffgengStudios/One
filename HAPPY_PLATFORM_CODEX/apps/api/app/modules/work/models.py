@@ -1,11 +1,24 @@
 from datetime import datetime
-from uuid import UUID
+from typing import Any
+from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.modules.demand.models import Record
+from app.modules.iam.models import now
 
 
 class Task(Record, Base):
@@ -75,3 +88,24 @@ class Notification(Record, Base):
     entity_type: Mapped[str | None] = mapped_column(String(50))
     entity_id: Mapped[UUID | None] = mapped_column(index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SavedView(Base):
+    """A named set of list filters, private to its owner or shared with all staff."""
+
+    __tablename__ = "saved_views"
+    __table_args__ = (
+        CheckConstraint(
+            "list_key IN ('employers','vacancies','participants','pipeline')",
+            name="ck_saved_view_list",
+        ),
+        UniqueConstraint("owner_id", "list_key", "name", name="uq_saved_view_name"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    list_key: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(80))
+    filters: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    shared: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)

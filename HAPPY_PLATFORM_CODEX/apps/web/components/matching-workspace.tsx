@@ -37,6 +37,7 @@ import {
   SuggestionPage,
 } from "@/lib/matching";
 import { DemandForm, Editor } from "./demand-form";
+import { SavedViews, ViewFilters } from "./saved-views";
 import { Dialog } from "./dialog";
 
 type History = {
@@ -273,15 +274,17 @@ function Pipeline({
   const [bulkError, setBulkError] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
+  const [mineOnly, setMineOnly] = useState(false);
   const client = useQueryClient();
   const canEdit = user.permissions.includes("candidate_pipeline:edit");
   useEffect(() => setStatus(initialStatus), [initialStatus]);
   const query = useQuery({
-    queryKey: ["matching", "pipeline", status, search],
+    queryKey: ["matching", "pipeline", status, search, mineOnly],
     queryFn: () => {
       const params = new URLSearchParams();
       if (status) params.set("status", status);
       if (search) params.set("q", search);
+      if (mineOnly) params.set("owner_id", user.id);
       const suffix = params.size ? "?" + params : "";
       return all<Candidate>("/candidate-vacancies" + suffix);
     },
@@ -392,7 +395,26 @@ function Pipeline({
           )}
         </div>
       </div>
-      <div className="mb-5 flex flex-wrap gap-3">
+      <div className="mb-3">
+        <SavedViews
+          listKey="pipeline"
+          current={{ q: search, status, mine: mineOnly }}
+          onApply={(view: ViewFilters) => {
+            setSearch(String(view.q ?? ""));
+            setStatus(String(view.status ?? ""));
+            setMineOnly(Boolean(view.mine));
+          }}
+        />
+      </div>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={mineOnly}
+            onChange={(event) => setMineOnly(event.target.checked)}
+          />
+          Assigned to me
+        </label>
         <label className="relative min-w-0 flex-1 sm:max-w-sm">
           <span className="sr-only">Search candidates</span>
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted" />

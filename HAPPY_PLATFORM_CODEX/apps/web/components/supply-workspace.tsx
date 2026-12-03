@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, FormEvent } from "react";
+import { SavedViews, ViewFilters } from "./saved-views";
 import {
   ArrowLeft,
   ArrowRight,
@@ -317,6 +318,23 @@ function ParticipantList({
           )}
         </div>
       </div>
+      <div className="mb-3">
+        <SavedViews
+          listKey="participants"
+          current={filters}
+          onApply={(view: ViewFilters) => {
+            setCursors([null]);
+            onFilters(
+              Object.fromEntries(
+                Object.entries(view).map(([key, value]) => [
+                  key,
+                  String(value),
+                ]),
+              ),
+            );
+          }}
+        />
+      </div>
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <label className="field-label min-w-0 flex-1">
           Search
@@ -369,6 +387,46 @@ function ParticipantList({
               ),
             )}
           </select>
+        </label>
+        <label className="field-label">
+          Availability
+          <select
+            className="field"
+            value={filters.availability_status ?? ""}
+            onChange={(event) =>
+              filter("availability_status", event.target.value)
+            }
+          >
+            <option value="">Any availability</option>
+            {[
+              "AVAILABLE",
+              "TEMPORARILY_UNAVAILABLE",
+              "UNAVAILABLE",
+              "UNKNOWN",
+            ].map((value) => (
+              <option key={value} value={value}>
+                {label(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field-label">
+          Location
+          <input
+            className="field max-w-40"
+            maxLength={150}
+            value={filters.location ?? ""}
+            onChange={(event) => filter("location", event.target.value)}
+          />
+        </label>
+        <label className="field-label">
+          Skill
+          <input
+            className="field max-w-40"
+            maxLength={150}
+            value={filters.skill ?? ""}
+            onChange={(event) => filter("skill", event.target.value)}
+          />
         </label>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input
