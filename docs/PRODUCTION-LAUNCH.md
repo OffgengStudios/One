@@ -41,14 +41,14 @@ credentials to its build arguments.
 
 ## Configuration check
 
-Use [`HAPPY_PLATFORM_CODEX/.env.production.example`](../HAPPY_PLATFORM_CODEX/.env.production.example)
+Use [`HAPPY_PLATFORM/.env.production.example`](../HAPPY_PLATFORM/.env.production.example)
 as an input inventory. Store actual credentials outside version control. Include
 the exact HTTPS origins of staff, HAMIS and Employer Intake in `API_CORS_ORIGINS`.
 If custom domains change, update CORS and rebuild the public sites together.
 Set the approved privacy notices/version and onboarding settings; do not substitute
 development notices or treat defaults as programme approval.
 
-Run from `HAPPY_PLATFORM_CODEX` with the private production configuration selected:
+Run from `HAPPY_PLATFORM` with the private production configuration selected:
 
 ```powershell
 $env:HAPPY_ENV_FILE = 'C:\private\happy-production.env'
@@ -106,7 +106,7 @@ verify TOTP/SSO recovery and deactivation using the selected identity provider.
    back to the previous compatible application image if necessary; do not
    downgrade migrations or restore over new writes without the incident plan.
 
-Use the detailed [production runbook](../HAPPY_PLATFORM_CODEX/docs/39-PRODUCTION-RUNBOOK.md)
+Use the detailed [production runbook](../HAPPY_PLATFORM/docs/39-PRODUCTION-RUNBOOK.md)
 for backup, restore, incident response and credential rotation.
 
 ## Inputs and acceptance still required

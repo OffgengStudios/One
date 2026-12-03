@@ -4,7 +4,7 @@ const http = require("node:http");
 const path = require("node:path");
 const { chromium } = require(
   require.resolve("@playwright/test", {
-    paths: [path.join(__dirname, "../HAPPY_PLATFORM_CODEX/apps/web")],
+    paths: [path.join(__dirname, "../HAPPY_PLATFORM/apps/web")],
   }),
 );
 const collector = path.resolve(

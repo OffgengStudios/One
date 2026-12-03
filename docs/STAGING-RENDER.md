@@ -40,7 +40,7 @@ readiness solely from the blueprint or local test suite.
 Local verification:
 
 ```powershell
-cd HAPPY_PLATFORM_CODEX
+cd HAPPY_PLATFORM
 pnpm verify
 node ../integration/happy-collect-browser.cjs
 ```

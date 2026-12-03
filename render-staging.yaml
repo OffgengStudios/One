@@ -21,8 +21,8 @@ services:
     type: web
     runtime: docker
     branch: feature/unijay-production-consolidation
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/api.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/api.Dockerfile
     preDeployCommand: alembic upgrade head
     healthCheckPath: /api/v1/health/ready
     autoDeployTrigger: checksPass
@@ -85,8 +85,8 @@ services:
     type: worker
     runtime: docker
     branch: feature/unijay-production-consolidation
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/api.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/api.Dockerfile
     dockerCommand: python -m app.workers.operations
     autoDeployTrigger: checksPass
     envVars:
@@ -161,8 +161,8 @@ services:
     type: web
     runtime: docker
     branch: feature/unijay-production-consolidation
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/web.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/web.Dockerfile
     autoDeployTrigger: checksPass
     envVars:
       - key: NEXT_PUBLIC_APP_ENV

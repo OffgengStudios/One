@@ -5,13 +5,13 @@ Run the HAPPY platform on one Windows machine for development. Everything binds 
 
 | Part | Folder | Local address |
 | --- | --- | --- |
-| Staff web app (Next.js) | `HAPPY_PLATFORM_CODEX/apps/web` | http://localhost:3000 |
-| API (FastAPI) | `HAPPY_PLATFORM_CODEX/apps/api` | http://127.0.0.1:8000/api/v1/health/ready |
-| Background worker | `HAPPY_PLATFORM_CODEX/apps/api` | — |
+| Staff web app (Next.js) | `HAPPY_PLATFORM/apps/web` | http://localhost:3000 |
+| API (FastAPI) | `HAPPY_PLATFORM/apps/api` | http://127.0.0.1:8000/api/v1/health/ready |
+| Background worker | `HAPPY_PLATFORM/apps/api` | — |
 | Participant form | `HAPPY-COLLECT` | http://localhost:8080 (optional) |
 | CV parser | `CV-Parser-main/cv_system_output` | http://127.0.0.1:8130 (optional) |
-| PostgreSQL (project-local) | `HAPPY_PLATFORM_CODEX/.local/postgres` | 127.0.0.1:55432 |
-| Object storage (SeaweedFS) | `HAPPY_PLATFORM_CODEX/.local/storage` | http://127.0.0.1:9000 |
+| PostgreSQL (project-local) | `HAPPY_PLATFORM/.local/postgres` | 127.0.0.1:55432 |
+| Object storage (SeaweedFS) | `HAPPY_PLATFORM/.local/storage` | http://127.0.0.1:9000 |
 
 ## 1. Prerequisites (once)
 
@@ -22,13 +22,13 @@ Run the HAPPY platform on one Windows machine for development. Everything binds 
   fine. `pnpm db:local` finds it under `C:\Program Files\PostgreSQL` and runs a
   separate, project-local cluster, so the installer's own service is not used.
 
-Docker Desktop is an alternative: `docker compose up -d` in `HAPPY_PLATFORM_CODEX`
+Docker Desktop is an alternative: `docker compose up -d` in `HAPPY_PLATFORM`
 starts PostgreSQL on port 5432 and SeaweedFS on port 9000. If you use it, skip the
 `db:local` and `storage:*` commands and point `DATABASE_URL` at port 5432.
 
 ## 2. Install dependencies (once)
 
-From `HAPPY_PLATFORM_CODEX`:
+From `HAPPY_PLATFORM`:
 
 ```powershell
 python -m venv .venv
@@ -39,7 +39,7 @@ pnpm storage:install
 
 `scripts/api.py` uses `.venv` automatically when it exists.
 
-## 3. Create `HAPPY_PLATFORM_CODEX/.env` (once)
+## 3. Create `HAPPY_PLATFORM/.env` (once)
 
 Copy `.env.example` to `.env`, then change these values:
 
@@ -61,7 +61,7 @@ SUPPLY_PRIVACY_NOTICE_TEXT=Development notice. Use synthetic data only.
 
 ## 4. Start the services
 
-Each time, from `HAPPY_PLATFORM_CODEX`:
+Each time, from `HAPPY_PLATFORM`:
 
 ```powershell
 pnpm db:local          # start project-local PostgreSQL and create the app database
@@ -140,7 +140,7 @@ pnpm db:local:stop
 
 ## Checks before committing
 
-Platform (from `HAPPY_PLATFORM_CODEX`):
+Platform (from `HAPPY_PLATFORM`):
 
 ```powershell
 pnpm verify      # full suite: lint, types, API and browser tests (needs DB and storage)

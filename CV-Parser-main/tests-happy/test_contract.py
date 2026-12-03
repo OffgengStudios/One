@@ -11,7 +11,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "CV-Parser-main/cv_system_output"))
-sys.path.insert(0, str(ROOT / "HAPPY_PLATFORM_CODEX/apps/api"))
+sys.path.insert(0, str(ROOT / "HAPPY_PLATFORM/apps/api"))
 
 from happy_service import DOCX, PDF, app  # noqa: E402
 from app.integrations.cv_parser.adapter import ParserResponseContract  # noqa: E402

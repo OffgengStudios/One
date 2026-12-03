@@ -7,7 +7,7 @@ The participant form is the bundled `HAPPY-COLLECT` directory, including its
 conditional employment questions and drawn consent signature. The API stores
 the submitted form evidence encrypted with the intake receipt.
 
-From `HAPPY_PLATFORM_CODEX`:
+From `HAPPY_PLATFORM`:
 
 ```powershell
 pnpm local:production build --env-file .local/runtime/working.env

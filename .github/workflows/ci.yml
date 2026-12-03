@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: HAPPY_PLATFORM_CODEX
+        working-directory: HAPPY_PLATFORM
     services:
       postgres:
         image: postgres:16-alpine
@@ -64,7 +64,7 @@ jobs:
       S3_BUCKET: happy-test-private
       S3_ACCESS_KEY_ID: happy_local
       S3_SECRET_ACCESS_KEY: happy_local_storage_password
-      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM_CODEX/.local/browsers
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM/.local/browsers
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +79,7 @@ jobs:
         with:
           node-version: "22"
           cache: pnpm
-          cache-dependency-path: HAPPY_PLATFORM_CODEX/pnpm-lock.yaml
+          cache-dependency-path: HAPPY_PLATFORM/pnpm-lock.yaml
       - name: Install dependencies
         run: |
           python -m venv .venv
@@ -89,7 +89,7 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Install browser
         env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM_CODEX/.local/browsers
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM/.local/browsers
         run: pnpm --filter web exec playwright install --with-deps chromium
       - name: Start private object storage
         run: |
@@ -105,7 +105,7 @@ jobs:
         with:
           name: foundation-browser-results
           path: |
-            HAPPY_PLATFORM_CODEX/apps/web/test-results
+            HAPPY_PLATFORM/apps/web/test-results
             .local/happy-collect/*.png
           retention-days: 7
 
@@ -148,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: HAPPY_PLATFORM_CODEX
+        working-directory: HAPPY_PLATFORM
     steps:
       - uses: actions/checkout@v4
         with:
@@ -189,7 +189,7 @@ jobs:
           python-version: "3.12"
       - name: Record exact release identities after required checks
         run: >-
-          python sources/happy/HAPPY_PLATFORM_CODEX/scripts/release_manifest.py
+          python sources/happy/HAPPY_PLATFORM/scripts/release_manifest.py
           --unijay sources/unijay
           --expected-unijay-sha "$UNIJAY_RELEASE_SHA"
           --deployment render-production.yaml

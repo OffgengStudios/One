@@ -11,7 +11,7 @@ closes intake. This response contains no personal records or credentials.
 `POST /api/v1/participant-intake` accepts multipart form data:
 
 - `payload`: JSON matching `ParticipantSubmission` in
-  `HAPPY_PLATFORM_CODEX/apps/api/app/integrations/intake/schemas.py`.
+  `HAPPY_PLATFORM/apps/api/app/integrations/intake/schemas.py`.
 - `cv`: optional PDF/DOCX bytes. Uploading to a parser or Drive from the browser
   is not part of this contract.
 

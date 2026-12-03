@@ -3,9 +3,9 @@
   "configurations": [
     {
       "name": "happy-api",
-      "runtimeExecutable": "HAPPY_PLATFORM_CODEX/.venv/Scripts/python.exe",
+      "runtimeExecutable": "HAPPY_PLATFORM/.venv/Scripts/python.exe",
       "runtimeArgs": [
-        "HAPPY_PLATFORM_CODEX/scripts/api.py",
+        "HAPPY_PLATFORM/scripts/api.py",
         "dev",
         "--port",
         "8100"
@@ -21,7 +21,7 @@
         "-y",
         "pnpm@9.12.0",
         "--dir",
-        "HAPPY_PLATFORM_CODEX",
+        "HAPPY_PLATFORM",
         "dev",
         "-p",
         "3100"

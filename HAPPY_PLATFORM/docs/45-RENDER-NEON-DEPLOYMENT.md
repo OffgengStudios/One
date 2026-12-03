@@ -32,7 +32,7 @@ are not yet provisioned.
 
 ## Blueprint Secrets
 
-The platform-only Blueprint is `HAPPY_PLATFORM_CODEX/render.yaml`, relative to the
+The platform-only Blueprint is `HAPPY_PLATFORM/render.yaml`, relative to the
 repository root. The complete ecosystem launch candidate and release sequence are
 in [`../../render-production.yaml`](../../render-production.yaml) and
 [`../../docs/PRODUCTION-LAUNCH.md`](../../docs/PRODUCTION-LAUNCH.md).

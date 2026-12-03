@@ -17,8 +17,8 @@ services:
     type: web
     runtime: docker
     branch: main
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/api.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/api.Dockerfile
     autoDeployTrigger: "off"
     preDeployCommand: python /app/scripts/preflight.py && alembic upgrade head
     healthCheckPath: /api/v1/health/ready
@@ -90,8 +90,8 @@ services:
     type: worker
     runtime: docker
     branch: main
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/api.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/api.Dockerfile
     autoDeployTrigger: "off"
     dockerCommand: python -m app.workers.operations
     envVars:
@@ -186,8 +186,8 @@ services:
     type: web
     runtime: docker
     branch: main
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/web.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/web.Dockerfile
     autoDeployTrigger: "off"
     healthCheckPath: /
     envVars:
@@ -204,8 +204,8 @@ services:
     type: cron
     runtime: docker
     branch: main
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/api.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/api.Dockerfile
     # Owner-selected RPO: one hour. Half-hourly snapshots leave execution margin;
     # provider backup age and full recovery still require measured acceptance.
     schedule: "*/30 * * * *"
@@ -292,8 +292,8 @@ services:
     type: cron
     runtime: docker
     branch: main
-    dockerContext: HAPPY_PLATFORM_CODEX
-    dockerfilePath: HAPPY_PLATFORM_CODEX/infra/deployment/api.Dockerfile
+    dockerContext: HAPPY_PLATFORM
+    dockerfilePath: HAPPY_PLATFORM/infra/deployment/api.Dockerfile
     schedule: 0 4 * * 0
     dockerCommand: python -m app.db.backup restore-latest
     envVars:

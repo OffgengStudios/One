@@ -68,7 +68,7 @@ def test_reused_pid_is_never_treated_as_a_managed_process(local_launcher, monkey
         "/.env",
         "/unijay/../../.env",
         "/unijay/%2e%2e/%2e%2e/.env",
-        "/HAPPY_PLATFORM_CODEX/.env",
+        "/HAPPY_PLATFORM/.env",
         "/hamis/../../.env",
         "/employer/%2e%2e/%2e%2e/.env",
         "/hamis/C:%5cWindows%5cwin.ini",

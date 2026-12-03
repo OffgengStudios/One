@@ -10,7 +10,7 @@ Marketing, MERL and Reporting in an internal web app.
 
 | Folder | What it is |
 | --- | --- |
-| `HAPPY_PLATFORM_CODEX/` | The platform: FastAPI API and workers (`apps/api`), Next.js staff app (`apps/web`), shared packages, database migrations, Docker and deployment files. Its own pnpm workspace. |
+| `HAPPY_PLATFORM/` | The platform: FastAPI API and workers (`apps/api`), Next.js staff app (`apps/web`), shared packages, database migrations, Docker and deployment files. Its own pnpm workspace. |
 | `HAPPY-COLLECT/` | Public participant registration form (static site, no sign-in). Sends submissions straight to the API. |
 | `CV-Parser-main/` | Private CV parser service (`cv_system_output/happy_service.py`). Suggests fields from PDF/DOCX CVs; staff approve before anything changes. |
 | `integration/` | Cross-project browser test for HAPPY-COLLECT. |
@@ -19,7 +19,7 @@ Marketing, MERL and Reporting in an internal web app.
 | `render-staging.yaml`, `render-production.yaml` | Render deployment blueprints. |
 
 The platform's product specification is in
-[`HAPPY_PLATFORM_CODEX/docs`](HAPPY_PLATFORM_CODEX/docs/README.md).
+[`HAPPY_PLATFORM/docs`](HAPPY_PLATFORM/docs/README.md).
 
 ## Key documents
 
@@ -32,14 +32,14 @@ The platform's product specification is in
 ## Deployment blueprints
 
 `render-staging.yaml` and `render-production.yaml` are the suite blueprints.
-`HAPPY_PLATFORM_CODEX/render.yaml` is an older platform-only blueprint that deploys
+`HAPPY_PLATFORM/render.yaml` is an older platform-only blueprint that deploys
 the `development` branch with `APP_ENV=production`. Do not apply it until its
 status is decided.
 
 ## Verification
 
 ```powershell
-cd HAPPY_PLATFORM_CODEX
+cd HAPPY_PLATFORM
 pnpm verify
 ```
 
