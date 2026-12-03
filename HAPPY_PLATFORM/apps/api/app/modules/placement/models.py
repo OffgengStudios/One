@@ -165,3 +165,38 @@ class EmploymentStatusHistory(Provenance, Base):
     verified_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+ATTESTATION_RESPONSES = ("RECEIVED", "NOT_YET", "LEFT")
+
+
+class FirstIncomeAttestation(Base):
+    """A one-time link that lets an employer say whether first pay happened.
+
+    The answer is evidence for staff to weigh; it never confirms a placement.
+    Only a SHA-256 digest of the link token is stored.
+    """
+
+    __tablename__ = "first_income_attestations"
+    __table_args__ = (
+        CheckConstraint(
+            "response IS NULL OR response IN ('RECEIVED','NOT_YET','LEFT')",
+            name="ck_attestation_response",
+        ),
+        CheckConstraint(
+            "(response IS NULL) = (responded_at IS NULL)", name="ck_attestation_answered"
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    placement_id: Mapped[UUID] = mapped_column(ForeignKey("placements.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    requested_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    response: Mapped[str | None] = mapped_column(String(20))
+    received_date: Mapped[date | None] = mapped_column(Date)
+    approximate_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    respondent_name: Mapped[str | None] = mapped_column(String(150))
+    comment: Mapped[str | None] = mapped_column(Text)

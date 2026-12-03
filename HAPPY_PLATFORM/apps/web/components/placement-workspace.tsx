@@ -8,6 +8,7 @@ import { Field } from "@/lib/demand";
 import { Candidate, label } from "@/lib/matching";
 import { Placement, placementFields } from "@/lib/placement";
 import { DemandForm, Editor } from "./demand-form";
+import { EmployerAttestation } from "./employer-attestation";
 import { FollowThroughQueue } from "./follow-through";
 
 function Feedback({
@@ -355,6 +356,9 @@ export function PlacementWorkspace({
               </dd>
             </div>
           </dl>
+          {user.permissions.includes("first_income:view") && (
+            <EmployerAttestation placement={current} user={user} />
+          )}
         </>
       ) : view === "follow-through" ? (
         <FollowThroughQueue user={user} onOpen={setSelected} />

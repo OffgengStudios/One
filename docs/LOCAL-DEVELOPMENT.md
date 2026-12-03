@@ -149,6 +149,14 @@ The programme sets one up under M&E, Follow-ups, Follow-up templates:
   This is not KPI-MERL-002, which stays unavailable until the programme approves
   its cadence and denominator.
 
+**Employer confirmation of first pay.** On a placement waiting for first income,
+"Create employer link" makes a one-time link (`/attest/<token>` on the staff app)
+that expires after 30 days. Send it to the employer however you normally reach them.
+The employer answers without an account. Their answer notifies the placement owner
+and appears on the placement as evidence. It never confirms first income: staff
+still do that. Only a SHA-256 digest of the link is stored, so a lost link
+cannot be shown again; make a new one, which cancels the old one.
+
 For local testing you can create templates named "TEST" (for example 30, 90
 and 180 days after actual start) in your own database. Do not add them to
 migrations or seed data.

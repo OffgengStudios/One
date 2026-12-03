@@ -13,6 +13,8 @@ from app.modules.iam.routes import router as iam_router
 from app.modules.marketing.routes import router as marketing_router
 from app.modules.matching.routes import router as matching_router
 from app.modules.merl.routes import router as merl_router
+from app.modules.placement.attestation import public_router as attestation_public_router
+from app.modules.placement.attestation import router as attestation_router
 from app.modules.placement.routes import router as placement_router
 from app.modules.reporting.routes import router as reporting_router
 from app.modules.search.routes import router as search_router
@@ -32,6 +34,8 @@ api_router.include_router(matching_router)
 api_router.include_router(merl_router)
 api_router.include_router(marketing_router)
 api_router.include_router(placement_router)
+api_router.include_router(attestation_router)
+api_router.include_router(attestation_public_router)
 api_router.include_router(reporting_router)
 api_router.include_router(training_router)
 api_router.include_router(work_router)

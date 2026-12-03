@@ -1,4 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
+import { expectAccessible } from "./a11y";
 import { navigate } from "./navigation";
 
 const password = process.env.HAPPY_E2E_PASSWORD;
@@ -22,6 +23,7 @@ async function save(page: Page, title: string) {
 
 test("Matching staff records start, verifies first income and preserves a placement after exit", async ({
   page,
+  browser,
 }, info) => {
   test.setTimeout(90000);
   await login(page);
@@ -61,6 +63,50 @@ test("Matching staff records start, verifies first income and preserves a placem
     .fill("Employer and participant confirmed start");
   await save(page, "Confirm actual start");
   await expect(page.getByText("2026-10-25", { exact: true })).toBeVisible();
+
+  // The employer confirms first pay through a one-time link, with no account.
+  const employerPanel = page.getByRole("region", {
+    name: "Employer confirmation",
+    exact: true,
+  });
+  await employerPanel
+    .getByRole("button", { name: "Create employer link", exact: true })
+    .click();
+  const link = await employerPanel.getByLabel(/Employer link/).inputValue();
+  expect(link).toContain("/attest/");
+  await expectAccessible(page);
+  const employer = await browser.newContext();
+  const form = await employer.newPage();
+  await form.goto(link);
+  await expect(
+    form.getByRole("heading", { name: "Confirm first pay", exact: true }),
+  ).toBeVisible();
+  await form
+    .getByRole("radio", { name: "Yes, they have been paid", exact: true })
+    .check();
+  await expectAccessible(form);
+  await form.getByLabel("Date of first pay *").fill("2026-10-25");
+  await form.getByLabel("Roughly how much (GHS)").fill("2400");
+  await form.getByLabel("Your name *").fill("Payroll Officer");
+  await form.getByRole("button", { name: "Send answer", exact: true }).click();
+  await expect(form.getByText(/Your answer has been sent/)).toBeVisible();
+  await form.reload();
+  await expect(form.getByText(/Your answer has been sent/)).toBeVisible();
+  await employer.close();
+  await page.reload();
+  await navigate(page, "Placements");
+  await page
+    .getByRole("button", {
+      name: new RegExp(`Kojo Placement Fixture ${info.project.name}`),
+    })
+    .first()
+    .click();
+  await expect(
+    employerPanel.getByText("First pay received", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    employerPanel.getByText(/Payroll Officer answered/),
+  ).toBeVisible();
 
   await page
     .getByRole("button", { name: "Confirm income", exact: true })
