@@ -281,6 +281,23 @@ def template_create(
     return template_view(row)
 
 
+@router.post("/follow-up-templates/{identifier}/apply")
+def follow_up_template_apply(
+    identifier: UUID, db: Database, actor: Configure, request: Request
+) -> dict[str, int]:
+    """Schedule this template for placements that already passed its anchor event."""
+    template = db.get(FollowUpTemplate, identifier)
+    if not template:
+        raise ApiError(404, "FOLLOW_UP_TEMPLATE_NOT_FOUND", "Follow-up template not found.")
+    return {"created": s.apply_template(db, template, actor, request)}
+
+
+@router.get("/merl/retention")
+def retention(db: Database, actor: OutcomeRead) -> dict[str, Any]:
+    """Provisional interval retention; the official KPI stays unavailable."""
+    return s.retention(db)
+
+
 @router.patch("/follow-up-templates/{identifier}")
 def template_update(
     identifier: UUID, values: data.TemplateUpdate, db: Database, actor: Configure, request: Request

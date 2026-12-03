@@ -131,6 +131,28 @@ Then set `CV_PARSER_HOSTPORT=127.0.0.1:8130` and the same value as
 downloaded or parsed. This is the intended fail-closed behaviour. To test uploads,
 run `clamd` locally and set `FILE_SCAN_HOST=127.0.0.1`.
 
+**Follow-through after placement.** No follow-up cadence ships with the platform.
+The programme sets one up under M&E, Follow-ups, Follow-up templates:
+
+- An active template schedules a follow-up on its own when a placement's actual
+  start is confirmed (anchor "Actual start date") or when first income confirms the
+  placement (anchor "Placement confirmation").
+- "Apply to existing" schedules it for placements that have already passed that
+  point. Placements that already have it are skipped.
+- The background worker checks every 15 minutes and sends in-app reminders, at
+  most once a day per item, for start dates that have passed, first income that is
+  due or overdue, and follow-ups that are due. They appear in Tasks & Handoffs.
+- Placements, Follow-through lists the same items, so you can work through them
+  and call participants.
+- The M&E dashboard shows provisional retention for each active template: of the
+  confirmed placements due at that interval, how many were recorded as working.
+  This is not KPI-MERL-002, which stays unavailable until the programme approves
+  its cadence and denominator.
+
+For local testing you can create templates named "TEST" (for example 30, 90
+and 180 days after actual start) in your own database. Do not add them to
+migrations or seed data.
+
 ## 6. Stop
 
 ```powershell

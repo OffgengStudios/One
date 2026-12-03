@@ -96,6 +96,23 @@ def participant_placements(
     }
 
 
+@router.get("/placements/follow-through")
+def follow_through(
+    db: Database,
+    actor: Read,
+    mine: bool = False,
+    days: Annotated[int, Query(ge=0, le=60)] = 7,
+) -> dict[str, Any]:
+    """Late starts, first income and follow-ups due within `days`, soonest first."""
+    from app.modules.placement.follow_through import items
+
+    today = date.today()
+    return {
+        "as_of": today.isoformat(),
+        "items": items(db, actor.permissions, actor.user.id, today=today, days=days, mine=mine),
+    }
+
+
 @router.get("/placements/{identifier}")
 def detail(identifier: UUID, db: Database, actor: Read) -> dict[str, Any]:
     return s.placement_view(db, get_record(db, Placement, identifier), actor.permissions)

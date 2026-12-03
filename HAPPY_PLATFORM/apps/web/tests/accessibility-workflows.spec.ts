@@ -117,3 +117,54 @@ test("activity logging, saved views and confirmation are accessible", async ({
   await log.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(log).toHaveCount(0);
 });
+
+test("follow-through, follow-up templates and retention are accessible", async ({
+  page,
+}, info) => {
+  await login(page, "admin@example.org");
+  await navigate(page, "Follow-through");
+  await expect(
+    page.getByRole("heading", { name: "Follow-through", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Overdue", exact: true }),
+  ).toBeVisible();
+  await expectAccessible(page);
+
+  // Templates: create an inactive one, so no other test gets follow-ups from it.
+  await navigate(page, "Follow-ups");
+  await page.getByRole("button", { name: "New template", exact: true }).click();
+  const form = page.getByRole("dialog", {
+    name: "New follow-up template",
+    exact: true,
+  });
+  await expectAccessible(page);
+  const name = "Accessibility template " + info.project.name;
+  await form.getByLabel("Name", { exact: true }).fill(name);
+  await form
+    .getByLabel("Code (CAPITALS_AND_UNDERSCORES)", { exact: true })
+    .fill("A11Y_" + info.project.name.toUpperCase());
+  await form.getByLabel("Days after", { exact: true }).fill("30");
+  await form.getByLabel("Active", { exact: true }).uncheck();
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  const templates = page.getByRole("region", {
+    name: "Follow-up templates",
+    exact: true,
+  });
+  await expect(templates.getByText(name)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("provisional retention is accessible", async ({ page }) => {
+  await login(page, "merl@example.org");
+  await navigate(page, "Dashboard");
+  const retention = page.getByRole("region", {
+    name: "Retention by interval",
+    exact: true,
+  });
+  await expect(
+    retention.getByText("Provisional", { exact: true }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});

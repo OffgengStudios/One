@@ -7,6 +7,7 @@ from app.core.observability import configure_observability
 from app.core.operational_health import persist_state
 from app.integrations.hamis.worker import run_once as run_hamis_once
 from app.modules.cv_parser.worker import run_once as run_parser_once
+from app.modules.placement.reminders import run_once as run_reminders_once
 from app.modules.reporting.worker import run_once as run_report_once
 
 logger = logging.getLogger("happy.worker")
@@ -20,6 +21,7 @@ def run_once() -> bool:
             run_report_once()
             or run_parser_once()
             or (settings.enable_legacy_integrations and run_hamis_once())
+            or run_reminders_once()
         )
     except Exception:
         persist_state("WORKER", succeeded=False)

@@ -489,3 +489,201 @@ def dashboard(db: Session) -> dict[str, Any]:
         )
         or 0,
     }
+
+
+ENDED_WITHOUT_START = {"FAILED_TO_START", "CANCELLED"}
+
+
+def auto_schedule(
+    db: Session,
+    placement: Placement,
+    anchor: str,
+    actor: Principal,
+    request: Request | None = None,
+    templates: list[FollowUpTemplate] | None = None,
+) -> list[FollowUp]:
+    """Create follow-ups from active templates anchored on this placement event.
+
+    Idempotent: a template never schedules twice for one placement unless the
+    earlier follow-up was cancelled. No cadence is assumed; only templates an
+    administrator configured and left active are used.
+    """
+    if not placement.actual_start_date or placement.status in ENDED_WITHOUT_START:
+        return []
+    if anchor == "CONFIRMED":
+        if not placement.confirmed_at:
+            return []
+        anchor_date = placement.confirmed_at.date()
+    else:
+        anchor_date = placement.actual_start_date
+    if templates is None:
+        templates = list(
+            db.scalars(
+                select(FollowUpTemplate).where(
+                    FollowUpTemplate.anchor == anchor,
+                    FollowUpTemplate.is_active.is_(True),
+                    FollowUpTemplate.archived_at.is_(None),
+                )
+            )
+        )
+    existing = set(
+        db.scalars(
+            select(FollowUp.template_id).where(
+                FollowUp.placement_id == placement.id,
+                FollowUp.template_id.is_not(None),
+                FollowUp.status != "CANCELLED",
+            )
+        )
+    )
+    created: list[FollowUp] = []
+    for template in templates:
+        if template.anchor != anchor or template.id in existing:
+            continue
+        scheduled = max(
+            anchor_date + timedelta(days=template.offset_days), placement.actual_start_date
+        )
+        row = FollowUp(
+            follow_up_code="FUP-" + uuid4().hex.upper(),
+            participant_id=placement.participant_id,
+            placement_id=placement.id,
+            template_id=template.id,
+            follow_up_type=template.follow_up_type,
+            scheduled_for=scheduled,
+            created_by=actor.user.id,
+            updated_by=actor.user.id,
+        )
+        refresh_status(row)
+        db.add(row)
+        created.append(row)
+    if created:
+        db.flush()
+        for row in created:
+            audit(
+                db,
+                "follow_up.auto_scheduled",
+                actor.audit_actor,
+                "follow_up",
+                row.id,
+                request,
+                changes={"template_id": str(row.template_id), "anchor": anchor},
+            )
+    return created
+
+
+def apply_template(
+    db: Session, template: FollowUpTemplate, actor: Principal, request: Request
+) -> int:
+    """Schedule an active template for placements that already passed its anchor."""
+    if template.archived_at or not template.is_active:
+        fail("FOLLOW_UP_TEMPLATE_INACTIVE", "Activate the template before applying it.", 422)
+    query = select(Placement).where(
+        Placement.archived_at.is_(None),
+        Placement.actual_start_date.is_not(None),
+        Placement.status.not_in(ENDED_WITHOUT_START),
+    )
+    if template.anchor == "CONFIRMED":
+        query = query.where(Placement.confirmed_at.is_not(None))
+    created = 0
+    for placement in db.scalars(query.order_by(Placement.id)):
+        created += len(auto_schedule(db, placement, template.anchor, actor, request, [template]))
+    audit(
+        db,
+        "follow_up_template.applied",
+        actor.audit_actor,
+        "follow_up_template",
+        template.id,
+        request,
+        changes={"created": created},
+    )
+    db.commit()
+    return created
+
+
+def retention(db: Session, today: date | None = None) -> dict[str, Any]:
+    """Provisional interval retention per active template.
+
+    working at the interval / confirmed placements due for that interval. The
+    official cadence and denominator are not approved, so this is operational
+    evidence and KPI-MERL-002 stays unavailable.
+    """
+    current = today or now().date()
+    templates = list(
+        db.scalars(
+            select(FollowUpTemplate)
+            .where(FollowUpTemplate.is_active.is_(True), FollowUpTemplate.archived_at.is_(None))
+            .order_by(FollowUpTemplate.anchor, FollowUpTemplate.offset_days, FollowUpTemplate.name)
+        )
+    )
+    placements = list(
+        db.scalars(
+            select(Placement).where(
+                Placement.archived_at.is_(None), Placement.confirmed_at.is_not(None)
+            )
+        )
+    )
+    rows = []
+    for template in templates:
+        due_ids = [
+            placement.id
+            for placement in placements
+            if placement.actual_start_date
+            and (
+                (
+                    placement.confirmed_at.date()  # type: ignore[union-attr]
+                    if template.anchor == "CONFIRMED"
+                    else placement.actual_start_date
+                )
+                + timedelta(days=template.offset_days)
+                <= current
+            )
+        ]
+        followed = working = not_working = 0
+        if due_ids:
+            follow_ups = {
+                row.placement_id: row
+                for row in db.scalars(
+                    select(FollowUp).where(
+                        FollowUp.template_id == template.id,
+                        FollowUp.placement_id.in_(due_ids),
+                        FollowUp.status != "CANCELLED",
+                    )
+                )
+            }
+            for follow_up in follow_ups.values():
+                outcome = db.scalar(
+                    select(Outcome)
+                    .where(Outcome.follow_up_id == follow_up.id, Outcome.archived_at.is_(None))
+                    .order_by(Outcome.as_of_date.desc(), Outcome.created_at.desc())
+                    .limit(1)
+                )
+                if outcome is None:
+                    continue
+                followed += 1
+                if outcome.currently_working:
+                    working += 1
+                else:
+                    not_working += 1
+        due = len(due_ids)
+        rows.append(
+            {
+                "template_id": str(template.id),
+                "name": template.name,
+                "anchor": template.anchor,
+                "offset_days": template.offset_days,
+                "due": due,
+                "with_outcome": followed,
+                "working": working,
+                "not_working": not_working,
+                "awaiting_outcome": due - followed,
+                "retention_rate": round(working / due, 4) if due else None,
+                "coverage_rate": round(followed / due, 4) if due else None,
+            }
+        )
+    return {
+        "provisional": True,
+        "basis": "Working at the interval / confirmed placements due for that interval.",
+        "note": "Official retention cadence and denominator are not approved; "
+        "this is operational evidence, not KPI-MERL-002.",
+        "as_of": current.isoformat(),
+        "intervals": rows,
+    }

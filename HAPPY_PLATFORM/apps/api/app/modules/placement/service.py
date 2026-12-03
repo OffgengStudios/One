@@ -351,6 +351,9 @@ def confirm_start(
                 request,
                 changes={"status": next_status},
             )
+    from app.modules.merl.service import auto_schedule
+
+    auto_schedule(db, row, "ACTUAL_START", actor, request)
     save(db, row, actor, request, "placement.start_confirmed", ["actual_start_date"])
     return row
 
@@ -427,6 +430,9 @@ def confirm_income(
     changed(candidate, actor.user.id)
     candidate_history(db, candidate, candidate_previous, actor, values.notes)
     placement_history(db, row, previous, actor, values.notes)
+    from app.modules.merl.service import auto_schedule
+
+    auto_schedule(db, row, "CONFIRMED", actor, request)
     save(db, row, actor, request, "placement.first_income_confirmed", ["confirmed_at"])
     return row
 

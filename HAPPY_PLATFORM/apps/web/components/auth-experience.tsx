@@ -21,6 +21,7 @@ import {
   CalendarDays,
   Columns3,
   CircleDollarSign,
+  ListChecks,
   MapPinCheck,
   Activity,
   BarChart3,
@@ -454,6 +455,12 @@ function Experience() {
       allowed: user.permissions.includes("interview:view"),
     },
     {
+      id: "follow-through",
+      name: "Follow-through",
+      icon: ListChecks,
+      allowed: user.permissions.includes("placement:view"),
+    },
+    {
       id: "placements",
       name: "Placements",
       icon: MapPinCheck,
@@ -715,7 +722,7 @@ function Experience() {
                 Matching access is not permitted. Contact an administrator.
               </p>
             ))}
-          {["placements", "first-income"].includes(active) &&
+          {["placements", "first-income", "follow-through"].includes(active) &&
             (user.permissions.includes("placement:view") ? (
               <PlacementWorkspace
                 key={active + selected?.code + navigationVersion}

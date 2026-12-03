@@ -14,6 +14,7 @@ import { label } from "@/lib/matching";
 import { DataQualityIssue, FollowUp, MerlDashboard, Outcome } from "@/lib/merl";
 import { Placement } from "@/lib/placement";
 import { DemandForm, Editor } from "./demand-form";
+import { RetentionPanel, TemplatesPanel } from "./merl-follow-through";
 
 const options = (values: string[]) =>
   values.map((value) => ({ value, label: label(value) }));
@@ -263,6 +264,9 @@ export function MerlWorkspace({ view, user }: { view: string; user: Me }) {
       {section === "dashboard" && dashboard.data && (
         <Dashboard data={dashboard.data} />
       )}
+      {section === "dashboard" && user.permissions.includes("outcome:view") && (
+        <RetentionPanel />
+      )}
       {section === "follow-ups" && (
         <Rows empty="No follow-ups scheduled">
           {(followUps.data ?? []).map((row) => (
@@ -286,6 +290,9 @@ export function MerlWorkspace({ view, user }: { view: string; user: Me }) {
             </button>
           ))}
         </Rows>
+      )}
+      {section === "follow-ups" && (
+        <TemplatesPanel user={user} onEditor={setEditor} />
       )}
       {section === "outcomes" && (
         <Rows empty="No outcomes recorded">

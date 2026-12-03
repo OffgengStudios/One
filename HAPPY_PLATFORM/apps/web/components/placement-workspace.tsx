@@ -8,6 +8,7 @@ import { Field } from "@/lib/demand";
 import { Candidate, label } from "@/lib/matching";
 import { Placement, placementFields } from "@/lib/placement";
 import { DemandForm, Editor } from "./demand-form";
+import { FollowThroughQueue } from "./follow-through";
 
 function Feedback({
   pending,
@@ -355,6 +356,8 @@ export function PlacementWorkspace({
             </div>
           </dl>
         </>
+      ) : view === "follow-through" ? (
+        <FollowThroughQueue user={user} onOpen={setSelected} />
       ) : (
         <>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
