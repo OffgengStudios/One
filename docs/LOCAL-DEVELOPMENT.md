@@ -148,8 +148,14 @@ pnpm api:lint
 pnpm api:type-check
 ```
 
-Participant form (from the repository root). `pnpm verify` does not cover these;
-CI runs them in separate jobs:
+`pnpm verify` also builds the participant form and submits it from desktop and
+mobile browsers to the isolated test API (`integration/happy-collect-api.cjs`). The test
+then checks, through staff endpoints, that each person, their consent and the drawn
+signature were stored, so drift between the form and the API's intake rules fails the
+build.
+
+The form's own checks run separately (CI runs them as their own jobs). From the
+repository root:
 
 ```powershell
 cd HAPPY-COLLECT
@@ -160,10 +166,9 @@ cd ..
 $env:PLAYWRIGHT_CHANNEL = "msedge"; node integration/happy-collect-browser.cjs
 ```
 
-The browser test uses a stand-in API. After changing intake rules on either side,
-also submit the form to the real local API: build with
-`HAPPY_API_BASE_URL=http://127.0.0.1:8000` (or your API port), serve `dist` on
-`localhost:8080`, and confirm the success screen and the new participant.
+`happy-collect-browser.cjs` exercises the form's own behaviour (conditional fields,
+retry, unavailable notice) against a stand-in API; `happy-collect-api.cjs` covers the
+real API contract.
 
 For an optimized local build instead of dev servers, see
 [LOCAL-PRODUCTION.md](LOCAL-PRODUCTION.md).

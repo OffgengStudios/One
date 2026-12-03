@@ -59,6 +59,11 @@ def main() -> int:
             "Desktop and mobile browser tests",
             [package_manager, "--filter", "web", "test"],
         ),
+        (
+            # The participant form built and submitted against the real isolated API.
+            "HAPPY-COLLECT real API submission",
+            ["node", str(ROOT.parent / "integration" / "happy-collect-api.cjs")],
+        ),
         ("Python dependency consistency", [PYTHON, "-m", "pip", "check"]),
         (
             "Python dependency audit",
