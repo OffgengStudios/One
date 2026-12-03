@@ -191,6 +191,9 @@ def login(
             if not allowed
             else "Email or password is incorrect.",
         )
+    from app.modules.iam.service import clear_login_failures
+
+    clear_login_failures(db, email, request)
     if hasher.check_needs_rehash(user.password_hash or ""):
         user.password_hash = hasher.hash(data.password.get_secret_value())
     if user.mfa_enabled:

@@ -6,7 +6,7 @@ from typing import Any, Literal, cast
 from uuid import UUID
 
 from fastapi import Request, Response
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -216,6 +216,14 @@ def reserve_login(db: Session, email: str, request: Request) -> bool:
         allowed = allowed and bucket.attempts < limit
         bucket.attempts += 1
     return allowed
+
+
+def clear_login_failures(db: Session, email: str, request: Request) -> None:
+    """A correct password resets this address's count, so only failures lock it out."""
+    host = request.client.host if request.client else "unknown"
+    db.execute(
+        delete(LoginThrottle).where(LoginThrottle.key == digest("account-ip:" + email + ":" + host))
+    )
 
 
 def mutation_lock(db: Session) -> None:

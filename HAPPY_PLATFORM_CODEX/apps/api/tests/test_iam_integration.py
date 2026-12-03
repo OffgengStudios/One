@@ -149,6 +149,25 @@ def test_login_throttling_and_generic_failures(db: Session) -> None:
     )
 
 
+def test_successful_sign_ins_do_not_count_towards_lockout(db: Session) -> None:
+    user = account(db)
+    client = TestClient(app)
+    for _ in range(settings.auth_login_limit + 2):
+        signed_in = client.post(
+            "/api/v1/auth/login", json={"email": user.email, "password": PASSWORD}, headers=ORIGIN
+        )
+        assert signed_in.status_code == 200
+        client.cookies.clear()
+    for _ in range(settings.auth_login_limit):
+        client.post(
+            "/api/v1/auth/login", json={"email": user.email, "password": "wrong"}, headers=ORIGIN
+        )
+    blocked = client.post(
+        "/api/v1/auth/login", json={"email": user.email, "password": PASSWORD}, headers=ORIGIN
+    )
+    assert blocked.status_code == 429
+
+
 def test_csrf_origin_and_anonymous_admin_access(db: Session) -> None:
     user = account(db)
     client = TestClient(app)
