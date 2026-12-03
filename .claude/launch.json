@@ -28,6 +28,22 @@
       ],
       "port": 3100,
       "autoPort": false
+    },
+    {
+      "name": "happy-collect",
+      "runtimeExecutable": "HAPPY_PLATFORM/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8080",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "HAPPY-COLLECT/dist"
+      ],
+      "port": 8080,
+      "url": "http://localhost:8080",
+      "autoPort": false
     }
   ]
 }
