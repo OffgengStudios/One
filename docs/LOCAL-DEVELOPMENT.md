@@ -140,11 +140,30 @@ pnpm db:local:stop
 
 ## Checks before committing
 
+Platform (from `HAPPY_PLATFORM_CODEX`):
+
 ```powershell
 pnpm verify      # full suite: lint, types, API and browser tests (needs DB and storage)
 pnpm api:lint
 pnpm api:type-check
 ```
+
+Participant form (from the repository root). `pnpm verify` does not cover these;
+CI runs them in separate jobs:
+
+```powershell
+cd HAPPY-COLLECT
+node --check app.js
+node --test tests/*.test.cjs
+$env:HAPPY_API_BASE_URL = "https://happy-api.example.invalid"; node build.mjs
+cd ..
+$env:PLAYWRIGHT_CHANNEL = "msedge"; node integration/happy-collect-browser.cjs
+```
+
+The browser test uses a stand-in API. After changing intake rules on either side,
+also submit the form to the real local API: build with
+`HAPPY_API_BASE_URL=http://127.0.0.1:8000` (or your API port), serve `dist` on
+`localhost:8080`, and confirm the success screen and the new participant.
 
 For an optimized local build instead of dev servers, see
 [LOCAL-PRODUCTION.md](LOCAL-PRODUCTION.md).
