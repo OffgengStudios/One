@@ -81,3 +81,23 @@ passed full CI with 220 backend, four environment and 68 browser tests, plus
 dependency audits. Live desktop/mobile intake panels were also checked without
 creating participants. This permission correction preserves the visual reference;
 it does not constitute user visual approval or change the consent/scanner gates.
+
+## Status Colours and Shared Components
+
+Statuses carry meaning, not colour. Use a tone from
+`apps/web/components/ui/status-badge.tsx` (`neutral`, `info`, `success`, `warning`,
+`danger`) through `StatusBadge`, or `toneText` / `toneBorder` for lines of text and
+highlighted cards. The tones map to theme tokens in `app/globals.css`: `success`,
+`warning`, `danger` and their `-subtle` backgrounds, plus `warning-foreground` for
+warning text, because the base warning colour fails contrast as text. Do not use raw
+Tailwind palette colours (`green-50`, `amber-800` and so on) for statuses; error
+messages use `text-danger`.
+
+Destructive actions confirm through `ConfirmDialog` (`components/ui/confirm-dialog.tsx`),
+which starts focus on Cancel, not the browser's `confirm()`. Destructive buttons use the
+`danger` command style next to `primary`.
+
+On phones, text columns in rows keep a minimum width so actions wrap below them
+instead of squeezing the text, and search fields span the full width.
+`tests/accessibility-workflows.spec.ts` runs axe on the recruiter and employer
+surfaces; add new dialogs and panels to it.

@@ -203,7 +203,7 @@ function SignIn({ onSuccess }: { onSuccess: () => Promise<unknown> }) {
             </>
           )}
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
@@ -633,7 +633,7 @@ function Experience() {
           className="min-w-0 px-5 pb-24 pt-7 focus:outline-none md:pb-7 lg:px-8"
         >
           {error && (
-            <p role="alert" className="mb-4 text-sm text-red-700">
+            <p role="alert" className="mb-4 text-sm text-danger">
               {error}
             </p>
           )}
@@ -697,7 +697,7 @@ function Experience() {
                 }
               />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 Participant access is not permitted. Contact an administrator.
               </p>
             ))}
@@ -711,7 +711,7 @@ function Experience() {
                 user={user}
               />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 Matching access is not permitted. Contact an administrator.
               </p>
             ))}
@@ -726,7 +726,7 @@ function Experience() {
                 }
               />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 Placement access is not permitted. Contact an administrator.
               </p>
             ))}
@@ -740,7 +740,7 @@ function Experience() {
                 user={user}
               />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 M&amp;E access is not permitted. Contact an administrator.
               </p>
             ))}
@@ -758,7 +758,7 @@ function Experience() {
                 }
               />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 Marketing access is not permitted. Contact an administrator.
               </p>
             ))}
@@ -772,7 +772,7 @@ function Experience() {
                 user={user}
               />
             ) : (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 Reporting access is not permitted. Contact an administrator.
               </p>
             ))}

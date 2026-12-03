@@ -243,7 +243,7 @@ export function SupplyCollections({
           </section>
         ))}
         {draft.error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {draft.error}
           </p>
         )}

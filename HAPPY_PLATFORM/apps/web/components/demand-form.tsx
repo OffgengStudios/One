@@ -177,7 +177,7 @@ export function DemandForm({
                     />
                     {field.label}
                     {field.required && (
-                      <span aria-hidden="true" className="text-red-700">
+                      <span aria-hidden="true" className="text-danger">
                         {" "}
                         *
                       </span>
@@ -264,7 +264,7 @@ export function DemandForm({
             ))}
         </div>
         {(error || draft.error) && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error || draft.error}
           </p>
         )}

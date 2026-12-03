@@ -20,6 +20,11 @@ const config: Config = {
         accent: "hsl(var(--accent))",
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
+        "success-subtle": "hsl(var(--success-subtle))",
+        "warning-subtle": "hsl(var(--warning-subtle))",
+        "warning-foreground": "hsl(var(--warning-foreground))",
+        danger: "hsl(var(--danger))",
+        "danger-subtle": "hsl(var(--danger-subtle))",
       },
       fontFamily: {
         sans: ["Arial", "sans-serif"],

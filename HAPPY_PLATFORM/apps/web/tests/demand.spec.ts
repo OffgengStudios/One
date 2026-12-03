@@ -1,4 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
+import { expectAccessible } from "./a11y";
 import { navigate } from "./navigation";
 
 const password = process.env.HAPPY_E2E_PASSWORD;
@@ -151,6 +152,10 @@ test("Demand staff completes an employer-to-vacancy workflow", async ({
     .getByRole("button", { name: "New requirement", exact: true })
     .click();
   dialog = page.getByRole("dialog", { name: "New requirement" });
+  await expect(
+    dialog.getByRole("radio", { name: "Skill", exact: true }),
+  ).toBeChecked();
+  await expectAccessible(page);
   await dialog
     .getByRole("combobox", { name: "Skill", exact: true })
     .fill("Driving");

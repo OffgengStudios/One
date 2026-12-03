@@ -5,6 +5,7 @@ import { Bookmark, LoaderCircle, Save, Share2, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Dialog } from "./dialog";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 export type ListKey = "employers" | "vacancies" | "participants" | "pipeline";
 export type ViewFilters = Record<string, string | boolean>;
@@ -41,6 +42,7 @@ export function SavedViews({
   const [selected, setSelected] = useState("");
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const query = useQuery({
     queryKey: ["saved-views", listKey],
@@ -159,22 +161,34 @@ export function SavedViews({
             disabled={busy}
             title="Delete view"
             aria-label={`Delete view ${active.name}`}
-            onClick={() => {
-              if (!window.confirm(`Delete the view "${active.name}"?`)) return;
-              void run(async () => {
-                await api(`/saved-views/${active.id}`, "DELETE");
-                setSelected("");
-              });
-            }}
+            onClick={() => setDeleting(true)}
           >
             <Trash2 className="h-4 w-4" />
           </button>
         </>
       )}
       {error && (
-        <p role="alert" className="w-full text-sm text-red-700">
+        <p role="alert" className="w-full text-sm text-danger">
           {error}
         </p>
+      )}
+      {deleting && active && (
+        <ConfirmDialog
+          title="Delete view"
+          confirmLabel="Delete view"
+          destructive
+          onClose={() => setDeleting(false)}
+          onConfirm={async () => {
+            await api(`/saved-views/${active.id}`, "DELETE");
+            setDeleting(false);
+            setSelected("");
+            await refresh();
+          }}
+        >
+          Delete &ldquo;{active.name}&rdquo;?
+          {active.shared ? " Colleagues will no longer see it." : ""} The
+          records it shows are not affected.
+        </ConfirmDialog>
       )}
       {saving && (
         <SaveViewDialog
@@ -255,7 +269,7 @@ function SaveViewDialog({
           only sees what their role allows.
         </p>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

@@ -112,7 +112,7 @@ export function CvParserPanel({
             </p>
           )}
           {jobs.error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger">
               {jobs.error.message}
             </p>
           )}
@@ -134,7 +134,7 @@ export function CvParserPanel({
             )}
           {latest?.status === "FAILED" && (
             <div>
-              <p role="status" className="text-sm text-red-700">
+              <p role="status" className="text-sm text-danger">
                 {latest.error_message ?? "CV parsing failed."}
               </p>
               {user.permissions.includes("cv_parse:run") && (
@@ -246,7 +246,7 @@ export function CvParserPanel({
             </div>
           )}
           {error && (
-            <p role="alert" className="mt-3 text-sm text-red-700">
+            <p role="alert" className="mt-3 text-sm text-danger">
               {error}
             </p>
           )}

@@ -14,6 +14,12 @@
   --accent: 31 91% 56%;
   --success: 145 63% 32%;
   --warning: 38 92% 50%;
+  /* Status surfaces: subtle backgrounds with text colours that meet WCAG AA on them. */
+  --success-subtle: 145 50% 94%;
+  --warning-subtle: 38 92% 94%;
+  --warning-foreground: 30 85% 28%;
+  --danger: 0 73.7% 41.8%;
+  --danger-subtle: 0 80% 96%;
   --heading: 225 55.556% 14.1176%;
   --sidebar: 225 55.556% 14.1176%;
   --sidebar-foreground: 220 41% 90%;
@@ -52,6 +58,10 @@ textarea {
   }
   .primary {
     @apply border-primary bg-primary text-primary-foreground hover:bg-primary-hover;
+  }
+  /* Destructive commands (delete, archive) after a confirmation step. */
+  .danger {
+    @apply border-danger bg-danger text-white hover:opacity-90;
   }
   .icon-button {
     @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-white hover:bg-gray-100 disabled:opacity-50;

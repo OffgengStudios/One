@@ -256,7 +256,7 @@ export function MerlWorkspace({ view, user }: { view: string; user: Me }) {
         </p>
       )}
       {error && (
-        <p role="alert" className="py-4 text-sm text-red-700">
+        <p role="alert" className="py-4 text-sm text-danger">
           {error.message}
         </p>
       )}

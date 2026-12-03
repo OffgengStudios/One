@@ -324,7 +324,7 @@ export function RequirementBuilder({
                 key={kind.value}
                 className={`flex cursor-pointer flex-col rounded-md border p-3 text-sm ${
                   draft.kind === kind.value
-                    ? "border-primary bg-primary-soft"
+                    ? "border-primary bg-primary-subtle"
                     : "border-border"
                 }`}
               >
@@ -341,7 +341,14 @@ export function RequirementBuilder({
                   />
                   {kind.label}
                 </span>
-                <span className="mt-1 text-xs text-muted">{kind.hint}</span>
+                {/* Muted grey falls below 4.5:1 on the selected blue; use primary there. */}
+                <span
+                  className={`mt-1 text-xs ${
+                    draft.kind === kind.value ? "text-primary" : "text-muted"
+                  }`}
+                >
+                  {kind.hint}
+                </span>
               </label>
             ))}
           </div>
@@ -449,7 +456,7 @@ export function RequirementBuilder({
             {draft.values.map((value) => (
               <li
                 key={value}
-                className="flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-sm text-primary"
+                className="flex items-center gap-1 rounded-full bg-primary-subtle px-3 py-1 text-sm text-primary"
               >
                 {draft.kind === "sector" || draft.kind === "employment"
                   ? humanize(value)
@@ -552,7 +559,7 @@ export function RequirementBuilder({
         </label>
 
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

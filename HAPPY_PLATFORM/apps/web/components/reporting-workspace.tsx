@@ -290,7 +290,7 @@ export function ReportingWorkspace({ view, user }: { view: string; user: Me }) {
         </p>
       )}
       {error && (
-        <p role="alert" className="py-4 text-sm text-red-700">
+        <p role="alert" className="py-4 text-sm text-danger">
           {error.message}
         </p>
       )}
@@ -532,7 +532,7 @@ export function ReportingWorkspace({ view, user }: { view: string; user: Me }) {
                       {job.row_count !== null ? ` · ${job.row_count} rows` : ""}
                     </span>
                     {job.error_message && (
-                      <span className="block text-xs text-red-700">
+                      <span className="block text-xs text-danger">
                         {job.error_message}
                       </span>
                     )}
@@ -692,7 +692,7 @@ export function ReportingWorkspace({ view, user }: { view: string; user: Me }) {
             </p>
           )}
           {drilldown.error && (
-            <p role="alert" className="py-4 text-sm text-red-700">
+            <p role="alert" className="py-4 text-sm text-danger">
               {drilldown.error.message}
             </p>
           )}

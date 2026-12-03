@@ -365,7 +365,7 @@ export function TrainingWorkspace({ user }: { user: Me }) {
               </select>
             </label>
             {error && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger">
                 {error}
               </p>
             )}

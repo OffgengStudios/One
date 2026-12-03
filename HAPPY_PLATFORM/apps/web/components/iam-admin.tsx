@@ -118,14 +118,14 @@ export function IamAdmin({ view, user }: { view: string; user: Me }) {
         </p>
       )}
       {query.error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {query.error.message}
         </p>
       )}
       {canRoles &&
         view !== "audit" &&
         (permissions.error || (view === "users" && roles.error)) && (
-          <p role="alert" className="mb-4 text-sm text-red-700">
+          <p role="alert" className="mb-4 text-sm text-danger">
             Unable to load role or permission choices.
           </p>
         )}
@@ -536,7 +536,7 @@ function UserEditor({
           </>
         )}
         {error && (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-danger" role="alert">
             {error}
           </p>
         )}
@@ -681,7 +681,7 @@ function RoleEditor({
           </p>
         </fieldset>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

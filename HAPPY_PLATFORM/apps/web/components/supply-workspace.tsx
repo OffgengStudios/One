@@ -53,7 +53,7 @@ function Feedback({ pending, error }: { pending: boolean; error: unknown }) {
         </p>
       )}
       {!!error && (
-        <p role="alert" className="py-4 text-sm text-red-700">
+        <p role="alert" className="py-4 text-sm text-danger">
           {error instanceof Error ? error.message : "Unable to load."}
         </p>
       )}
@@ -336,7 +336,7 @@ function ParticipantList({
         />
       </div>
       <div className="mb-5 flex flex-wrap items-end gap-3">
-        <label className="field-label min-w-0 flex-1">
+        <label className="field-label min-w-0 basis-full sm:flex-1 sm:basis-auto">
           Search
           <div className="relative">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted" />
@@ -968,7 +968,7 @@ function ParticipantDetail({
             ))}
           </div>
           {actionError && (
-            <p role="alert" className="mb-4 text-sm text-red-700">
+            <p role="alert" className="mb-4 text-sm text-danger">
               {actionError}
             </p>
           )}
@@ -1733,7 +1733,7 @@ function UploadCV({
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

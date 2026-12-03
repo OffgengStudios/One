@@ -4,6 +4,7 @@ import { LogOut, RefreshCw } from "lucide-react";
 import { api, Me, Session, time } from "@/lib/api";
 import { useState } from "react";
 import { PasswordInput } from "./password-input";
+import { ConfirmDialog } from "./ui/confirm-dialog";
 
 export function SecuritySettings({
   user,
@@ -23,6 +24,7 @@ export function SecuritySettings({
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState("");
   const [recovery, setRecovery] = useState<string[]>([]);
+  const [revoking, setRevoking] = useState<Session | null>(null);
   async function enrol() {
     setBusy("mfa");
     setError("");
@@ -61,12 +63,7 @@ export function SecuritySettings({
     }
   }
   async function revoke(session: Session) {
-    if (
-      !window.confirm(
-        session.current ? "Sign out this device?" : "Revoke this session?",
-      )
-    )
-      return;
+    setRevoking(null);
     setBusy(session.id);
     setError("");
     try {
@@ -181,7 +178,7 @@ export function SecuritySettings({
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -215,13 +212,26 @@ export function SecuritySettings({
                 className="icon-button"
                 aria-label="Revoke session"
                 title="Revoke session"
-                onClick={() => void revoke(session)}
+                onClick={() => setRevoking(session)}
               >
                 <LogOut className="h-4 w-4" />
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {revoking && (
+        <ConfirmDialog
+          title={revoking.current ? "Sign out this device" : "Revoke session"}
+          confirmLabel={revoking.current ? "Sign out" : "Revoke"}
+          destructive
+          onClose={() => setRevoking(null)}
+          onConfirm={() => revoke(revoking)}
+        >
+          {revoking.current
+            ? "You will need to sign in again on this device."
+            : "That device will be signed out and need to sign in again."}
+        </ConfirmDialog>
       )}
     </div>
   );

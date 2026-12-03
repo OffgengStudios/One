@@ -39,6 +39,7 @@ import {
 import { DemandForm, Editor } from "./demand-form";
 import { SavedViews, ViewFilters } from "./saved-views";
 import { Dialog } from "./dialog";
+import { StatusBadge, Tone, toneBorder, toneText } from "./ui/status-badge";
 
 type History = {
   id: string;
@@ -98,7 +99,7 @@ function Feedback({
     );
   if (error)
     return (
-      <p role="alert" className="py-4 text-sm text-red-700">
+      <p role="alert" className="py-4 text-sm text-danger">
         {error.message}
       </p>
     );
@@ -415,7 +416,7 @@ function Pipeline({
           />
           Assigned to me
         </label>
-        <label className="relative min-w-0 flex-1 sm:max-w-sm">
+        <label className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1 sm:basis-auto">
           <span className="sr-only">Search candidates</span>
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted" />
           <input
@@ -443,7 +444,7 @@ function Pipeline({
           aria-label="Pipeline view"
         >
           <button
-            className={`icon-button ${mode === "pipeline" ? "bg-primary-soft text-primary" : ""}`}
+            className={`icon-button ${mode === "pipeline" ? "bg-primary-subtle text-primary" : ""}`}
             title="Pipeline view"
             aria-label="Pipeline view"
             onClick={() => setMode("pipeline")}
@@ -451,7 +452,7 @@ function Pipeline({
             <Columns3 className="h-4 w-4" />
           </button>
           <button
-            className={`icon-button ${mode === "table" ? "bg-primary-soft text-primary" : ""}`}
+            className={`icon-button ${mode === "table" ? "bg-primary-subtle text-primary" : ""}`}
             title="List view"
             aria-label="List view"
             onClick={() => setMode("table")}
@@ -512,7 +513,7 @@ function Pipeline({
             <X className="h-4 w-4" />
           </button>
           {bulkError && (
-            <p className="w-full text-sm text-red-700">{bulkError}</p>
+            <p className="w-full text-sm text-danger">{bulkError}</p>
           )}
         </div>
       )}
@@ -554,10 +555,10 @@ function Pipeline({
   );
 }
 
-const confidenceTone: Record<Suggestion["confidence"], string> = {
-  HIGH: "bg-green-50 text-green-800",
-  MEDIUM: "bg-amber-50 text-amber-800",
-  LOW: "bg-slate-100 text-slate-700",
+const confidenceTone: Record<Suggestion["confidence"], Tone> = {
+  HIGH: "success",
+  MEDIUM: "warning",
+  LOW: "neutral",
 };
 
 function SuggestedCandidates({
@@ -659,7 +660,7 @@ function SuggestedCandidates({
       </select>
       {vacancyId && <Feedback pending={query.isPending} error={query.error} />}
       {error && (
-        <p role="alert" className="mb-2 text-sm text-red-700">
+        <p role="alert" className="mb-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -682,46 +683,40 @@ function SuggestedCandidates({
             <span className="w-6 pt-1 text-right text-xs text-muted">
               {index + 1}
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[13rem] flex-1">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                 {row.participant_name}
                 <span className="text-xs font-normal text-muted">
                   {row.participant_code}
                 </span>
               </p>
-              <p className="mt-1 flex flex-wrap gap-2 text-xs">
-                <span
-                  className={`rounded px-2 py-0.5 ${
-                    row.meets_required_criteria
-                      ? "bg-green-50 text-green-800"
-                      : "bg-red-50 text-red-800"
-                  }`}
+              <p className="mt-1 flex flex-wrap gap-2">
+                <StatusBadge
+                  tone={row.meets_required_criteria ? "success" : "danger"}
                 >
                   {row.meets_required_criteria
                     ? "Meets required criteria"
                     : "Missing a required criterion"}
-                </span>
-                <span
-                  className={`rounded px-2 py-0.5 ${confidenceTone[row.confidence]}`}
-                >
+                </StatusBadge>
+                <StatusBadge tone={confidenceTone[row.confidence]}>
                   {label(row.confidence)} confidence
-                </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">
+                </StatusBadge>
+                <StatusBadge>
                   {label(row.readiness_status)} /{" "}
                   {label(row.availability_status)}
-                </span>
+                </StatusBadge>
               </p>
               {(row.positive_reasons.length > 0 ||
                 row.potential_gaps.length > 0) && (
                 <ul className="mt-2 space-y-0.5 text-xs">
                   {row.positive_reasons.map((reason) => (
-                    <li key={reason} className="text-green-800">
+                    <li key={reason} className={toneText.success}>
                       <Check className="mr-1 inline h-3 w-3" />
                       {reason}
                     </li>
                   ))}
                   {row.potential_gaps.map((gap) => (
-                    <li key={gap} className="text-amber-800">
+                    <li key={gap} className={toneText.warning}>
                       <X className="mr-1 inline h-3 w-3" />
                       {gap}
                     </li>
@@ -729,7 +724,7 @@ function SuggestedCandidates({
                 </ul>
               )}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
               <span
                 className="text-lg font-semibold tabular-nums"
                 aria-label="Match strength"
@@ -796,7 +791,7 @@ function StageColumn({
           <span className="mt-1 flex gap-2 text-xs font-normal text-muted">
             <span title="Average days in this stage">avg {average}d</span>
             {stale > 0 && (
-              <span className="text-amber-700">{stale} need attention</span>
+              <span className={toneText.warning}>{stale} need attention</span>
             )}
           </span>
         )}
@@ -810,12 +805,10 @@ function StageColumn({
   );
 }
 
-function scoreTone(row: Candidate) {
-  if (row.match_score === null) return "bg-slate-100 text-slate-700";
-  if (!row.meets_required_criteria) return "bg-red-50 text-red-800";
-  return row.match_score >= 75
-    ? "bg-green-50 text-green-800"
-    : "bg-amber-50 text-amber-800";
+function scoreTone(row: Candidate): Tone {
+  if (row.match_score === null) return "neutral";
+  if (!row.meets_required_criteria) return "danger";
+  return row.match_score >= 75 ? "success" : "warning";
 }
 
 function CandidateCard({
@@ -828,7 +821,7 @@ function CandidateCard({
   return (
     <button
       className={`w-full rounded-md border bg-white p-3 text-left transition hover:border-primary hover:shadow-sm ${
-        row.stale ? "border-amber-400" : "border-border"
+        row.stale ? toneBorder.warning : toneBorder.neutral
       }`}
       onClick={() => onOpen(row.id)}
     >
@@ -837,8 +830,9 @@ function CandidateCard({
           {row.participant_name}
         </span>
         {row.match_score !== null && (
-          <span
-            className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums ${scoreTone(row)}`}
+          <StatusBadge
+            tone={scoreTone(row)}
+            className="shrink-0 font-semibold tabular-nums"
             title={
               row.meets_required_criteria
                 ? "Advisory match score"
@@ -846,14 +840,16 @@ function CandidateCard({
             }
           >
             {row.match_score}%
-          </span>
+          </StatusBadge>
         )}
       </span>
       <span className="mt-1 block break-words text-xs text-muted">
         {row.vacancy_title} | {row.organization_name}
       </span>
       {row.stale && (
-        <span className="mt-2 flex items-center gap-1 text-xs text-amber-800">
+        <span
+          className={`mt-2 flex items-center gap-1 text-xs ${toneText.warning}`}
+        >
           <TriangleAlert className="h-3 w-3" aria-hidden="true" />
           {row.stale_reason}
         </span>
@@ -913,7 +909,7 @@ function CandidateRows({
                 {row.days_in_stage}d in stage
               </span>
               {row.stale && (
-                <span className="mt-1 block text-amber-800">
+                <span className={`mt-1 block ${toneText.warning}`}>
                   {row.stale_reason}
                 </span>
               )}
@@ -1212,23 +1208,28 @@ function CandidateDetail({
           )}
           <div className="mb-5 flex flex-wrap gap-2 text-xs">
             {row.match_score !== null && (
-              <span
-                className={`rounded px-2 py-1 font-semibold ${scoreTone(row)}`}
+              <StatusBadge
+                tone={scoreTone(row)}
+                size="md"
+                className="font-semibold"
               >
                 {row.match_score}% match
                 {row.meets_required_criteria
                   ? ""
                   : " (missing a required criterion)"}
-              </span>
+              </StatusBadge>
             )}
-            <span className="rounded bg-slate-100 px-2 py-1 text-slate-700">
+            <StatusBadge size="md">
               {row.days_in_stage} days in {label(row.status).toLowerCase()}
-            </span>
+            </StatusBadge>
             {row.stale && (
-              <span className="flex items-center gap-1 rounded bg-amber-50 px-2 py-1 text-amber-800">
-                <TriangleAlert className="h-3 w-3" aria-hidden="true" />
+              <StatusBadge
+                tone="warning"
+                size="md"
+                icon={<TriangleAlert className="h-3 w-3" aria-hidden="true" />}
+              >
                 {row.stale_reason}
-              </span>
+              </StatusBadge>
             )}
           </div>
           <dl className="mb-5 grid gap-5 sm:grid-cols-3">
@@ -1406,7 +1407,7 @@ function InterviewHistoryRows({ id }: { id: string }) {
   if (query.isPending)
     return <p className="mt-2 text-xs text-muted">Loading history...</p>;
   if (query.error)
-    return <p className="mt-2 text-xs text-red-700">{query.error.message}</p>;
+    return <p className="mt-2 text-xs text-danger">{query.error.message}</p>;
   return (
     <ol className="mt-2 border-l border-border pl-3">
       {query.data?.map((item) => (

@@ -15,6 +15,7 @@ import { useState } from "react";
 import { all, api, ApiError, time } from "@/lib/api";
 import { DemandRecord } from "@/lib/demand";
 import { Dialog } from "./dialog";
+import { StatusBadge, Tone } from "./ui/status-badge";
 
 export type InteractionType = "CALL" | "MEETING" | "VISIT" | "EMAIL" | "NOTE";
 type Interaction = {
@@ -152,7 +153,7 @@ export function LogInteraction({
                 key={value}
                 className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${
                   type === value
-                    ? "border-primary bg-primary-soft text-primary"
+                    ? "border-primary bg-primary-subtle text-primary"
                     : "border-border"
                 }`}
               >
@@ -282,7 +283,7 @@ export function LogInteraction({
           )}
         </fieldset>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
@@ -309,11 +310,11 @@ export function LogInteraction({
   );
 }
 
-const outcomeTone: Record<string, string> = {
-  POSITIVE: "bg-green-50 text-green-800",
-  NEUTRAL: "bg-slate-100 text-slate-700",
-  NEGATIVE: "bg-red-50 text-red-800",
-  NO_RESPONSE: "bg-amber-50 text-amber-800",
+const outcomeTone: Record<string, Tone> = {
+  POSITIVE: "success",
+  NEUTRAL: "neutral",
+  NEGATIVE: "danger",
+  NO_RESPONSE: "warning",
 };
 
 export function InteractionTimeline({
@@ -336,7 +337,7 @@ export function InteractionTimeline({
     return <p className="py-6 text-sm text-muted">Loading activity...</p>;
   if (query.error)
     return (
-      <p role="alert" className="py-4 text-sm text-red-700">
+      <p role="alert" className="py-4 text-sm text-danger">
         {query.error.message}
       </p>
     );
@@ -357,7 +358,7 @@ export function InteractionTimeline({
           const Icon = kind.icon;
           return (
             <li key={row.id} className="mb-6 ml-6">
-              <span className="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary-soft text-primary">
+              <span className="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary-subtle text-primary">
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
               <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -368,11 +369,12 @@ export function InteractionTimeline({
                   </span>
                 )}
                 {row.outcome && (
-                  <span
-                    className={`rounded px-2 py-0.5 text-xs font-normal ${outcomeTone[row.outcome] ?? ""}`}
+                  <StatusBadge
+                    tone={outcomeTone[row.outcome] ?? "neutral"}
+                    className="font-normal"
                   >
                     {OUTCOMES.find((item) => item.value === row.outcome)?.label}
-                  </span>
+                  </StatusBadge>
                 )}
               </p>
               <p className="mt-1 whitespace-pre-wrap break-words text-sm">

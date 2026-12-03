@@ -166,7 +166,7 @@ export function ProfileMenu({
             Sign out
           </button>
           {error && (
-            <p role="alert" className="px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="px-3 py-2 text-sm text-danger">
               Unable to sign out. Try again.
             </p>
           )}

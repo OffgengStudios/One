@@ -35,6 +35,7 @@ import {
 } from "@/lib/demand";
 import { DemandForm, Editor } from "./demand-form";
 import { SavedViews, ViewFilters } from "./saved-views";
+import { StatusBadge, toneText } from "./ui/status-badge";
 import {
   InteractionTimeline,
   LogInteraction,
@@ -127,7 +128,7 @@ function Feedback({
     );
   if (error)
     return (
-      <p role="alert" className="py-4 text-sm text-red-700">
+      <p role="alert" className="py-4 text-sm text-danger">
         {error.message}
       </p>
     );
@@ -307,7 +308,7 @@ export function DemandWorkspace({
       )}
       {(owners.error || references.error || employerOptions.error) && (
         <div className="mb-5 flex items-center justify-between gap-3 border-b border-border pb-4">
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             Staff or reference data is unavailable.
           </p>
           <button
@@ -489,7 +490,7 @@ function MyWork({ user, onOpen }: { user: Me; onOpen: (id: string) => void }) {
           <section key={bucket} aria-label={bucket} className="mb-7">
             <h3
               className={`border-b border-border pb-3 text-sm font-semibold ${
-                bucket === "Overdue" && rows?.length ? "text-red-700" : ""
+                bucket === "Overdue" && rows?.length ? toneText.danger : ""
               }`}
             >
               {bucket}{" "}
@@ -506,7 +507,7 @@ function MyWork({ user, onOpen }: { user: Me; onOpen: (id: string) => void }) {
                   className="data-row flex flex-wrap items-center justify-between gap-3"
                 >
                   <button
-                    className="min-w-0 flex-1 text-left hover:text-primary"
+                    className="min-w-[14rem] flex-1 text-left hover:text-primary"
                     onClick={() => onOpen(String(row.organization_id))}
                   >
                     <span className="block break-words text-sm font-medium">
@@ -517,7 +518,7 @@ function MyWork({ user, onOpen }: { user: Me; onOpen: (id: string) => void }) {
                       {sinceLabel(row.last_contact_at)}
                     </span>
                   </button>
-                  <span className="flex shrink-0 items-center gap-3 text-xs text-muted">
+                  <span className="flex flex-wrap items-center gap-3 text-xs text-muted">
                     {contact?.phone && (
                       <a
                         className="flex items-center gap-1 text-primary hover:underline"
@@ -701,7 +702,7 @@ function RecordList({
         <SavedViews listKey={kind} current={current} onApply={applyView} />
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <label className="relative min-w-0 flex-1 sm:max-w-sm">
+        <label className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1 sm:basis-auto">
           <span className="sr-only">Search {title.toLowerCase()}</span>
           <Search
             className="absolute left-3 top-3 h-4 w-4 text-muted"
@@ -762,7 +763,7 @@ function RecordList({
         )}
         {kind === "employers" && (
           <input
-            className="field max-w-40"
+            className="field min-w-0 flex-1 sm:max-w-40"
             aria-label="Sector"
             placeholder="Sector"
             maxLength={60}
@@ -774,7 +775,7 @@ function RecordList({
           />
         )}
         <input
-          className="field max-w-40"
+          className="field min-w-0 flex-1 sm:max-w-40"
           aria-label="Location"
           placeholder="Location"
           maxLength={150}
@@ -786,7 +787,7 @@ function RecordList({
         />
         {kind === "vacancies" && (
           <select
-            className="field max-w-40"
+            className="field min-w-0 flex-1 sm:max-w-40"
             aria-label="Priority"
             value={priority}
             onChange={(event) => {
@@ -1578,7 +1579,7 @@ function PrivateDocuments({
       </div>
       <Feedback pending={query.isPending || busy} error={query.error} />
       {error && (
-        <p role="alert" className="mb-3 text-sm text-red-700">
+        <p role="alert" className="mb-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -1733,23 +1734,13 @@ function Requirements({
             <p className="break-words text-sm font-medium">
               {describeRequirement(row)}
             </p>
-            <p className="mt-1 flex flex-wrap gap-2 text-xs">
-              <span
-                className={`rounded px-2 py-0.5 ${
-                  row.is_required
-                    ? "bg-primary-soft text-primary"
-                    : "bg-slate-100 text-slate-700"
-                }`}
-              >
+            <p className="mt-1 flex flex-wrap gap-2">
+              <StatusBadge tone={row.is_required ? "info" : "neutral"}>
                 {row.is_required ? "Required" : "Preferred"}
-              </span>
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">
-                {importanceLabel(row)} importance
-              </span>
+              </StatusBadge>
+              <StatusBadge>{importanceLabel(row)} importance</StatusBadge>
               {!toDraft(row) && (
-                <span className="rounded bg-amber-50 px-2 py-0.5 text-amber-800">
-                  Custom criterion
-                </span>
+                <StatusBadge tone="warning">Custom criterion</StatusBadge>
               )}
             </p>
           </div>
