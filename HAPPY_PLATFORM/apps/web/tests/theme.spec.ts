@@ -8,9 +8,12 @@ test("HAPPY uses the prototype's recruitment-blue accents and typography", async
   const command = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(command).toHaveCSS("background-color", "rgb(0, 74, 185)");
   await expect(command).toHaveCSS("color", "rgb(255, 255, 255)");
+  // The programme panel uses the recruitment blue with white text.
+  const programme = page.getByRole("region", { name: "HAPPY" });
+  await expect(programme).toHaveCSS("background-color", "rgb(0, 74, 185)");
   await expect(
-    page.getByRole("heading", { name: "HAPPY Management Platform" }),
-  ).toHaveCSS("color", "rgb(0, 74, 185)");
+    page.getByRole("heading", { level: 1, name: "HAPPY", exact: true }),
+  ).toHaveCSS("color", "rgb(255, 255, 255)");
   const font = await page
     .locator("body")
     .evaluate((element) => getComputedStyle(element).fontFamily);

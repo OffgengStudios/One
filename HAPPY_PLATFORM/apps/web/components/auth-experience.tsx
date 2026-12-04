@@ -126,6 +126,7 @@ function SignIn({ onSuccess }: { onSuccess: () => Promise<unknown> }) {
   const [mfa, setMfa] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [capsLock, setCapsLock] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -161,101 +162,175 @@ function SignIn({ onSuccess }: { onSuccess: () => Promise<unknown> }) {
       setBusy(false);
     }
   }
+  const testEnvironment = env.environment !== "production";
   return (
-    <main className="min-h-screen">
-      <Header />
-      <section className="sign-in-surface mx-auto max-w-sm px-5 py-16">
-        <KeyRound aria-hidden="true" className="mb-5 h-7 w-7 text-primary" />
-        <h2 className="mb-7 text-2xl font-semibold">
-          {mfa ? "Verify your account" : "Sign in"}
-        </h2>
-        <form className="space-y-5" onSubmit={submit}>
-          {mfa ? (
-            <label className="field-label">
-              Verification code
-              <input
-                className="field"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                required
-                maxLength={128}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                autoFocus
-              />
-            </label>
-          ) : (
-            <>
-              <label className="field-label">
-                Email
-                <input
-                  className="field"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  maxLength={254}
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </label>
-              <div className="field-label">
-                <label htmlFor="sign-in-password">Password</label>
-                <PasswordInput
-                  id="sign-in-password"
-                  autoComplete="current-password"
-                  required
-                  maxLength={128}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  visibilityDisabled={busy}
-                />
-              </div>
-            </>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-danger">
-              {error}
+    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <section
+        aria-labelledby="programme-name"
+        className="flex flex-col bg-primary px-6 py-8 text-white sm:px-10 lg:min-h-screen lg:px-14 lg:py-16"
+      >
+        <h1
+          id="programme-name"
+          className="text-3xl font-bold tracking-tight lg:text-5xl"
+        >
+          HAPPY
+        </h1>
+        <p className="mt-2 max-w-md text-base text-white/90 lg:text-lg">
+          Harnessing Agricultural Productivity and Prosperity for Youth
+        </p>
+        <div className="mt-12 hidden max-w-md lg:block">
+          <p className="text-lg leading-relaxed">
+            Dignified work for young people in Ghana&rsquo;s agri-food value
+            chains.
+          </p>
+          <ul aria-label="Value chains" className="mt-6 flex flex-wrap gap-2">
+            {["Rice", "Soybean", "Poultry", "Tomato"].map((chain) => (
+              <li
+                key={chain}
+                className="rounded-full border border-white/40 px-3 py-1 text-sm"
+              >
+                {chain}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="mt-auto hidden pt-12 text-sm text-white/90 lg:block">
+          A Mastercard Foundation initiative in partnership with Agri-Impact.
+        </p>
+      </section>
+      <section className="sign-in-surface flex flex-col px-5 py-10 sm:px-10 lg:justify-center lg:px-16">
+        <div className="mx-auto w-full max-w-sm">
+          {testEnvironment && (
+            <p className="mb-6 inline-flex rounded-full border border-warning bg-warning-subtle px-3 py-1 text-xs font-medium text-warning-foreground">
+              Test environment: use synthetic data only
             </p>
           )}
-          <button
-            disabled={busy}
-            className="command primary w-full"
-            type="submit"
-          >
-            {busy ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
+          <h2 className="text-2xl font-semibold">
+            {mfa ? "Verify your account" : "Sign in"}
+          </h2>
+          <p className="mb-7 mt-2 text-sm text-muted">
+            {mfa
+              ? "Enter the code from your authenticator app."
+              : "For authorised HAPPY programme staff. Activity is recorded."}
+          </p>
+          <form className="space-y-5" onSubmit={submit}>
+            {mfa ? (
+              <label className="field-label">
+                Verification code
+                <input
+                  className="field"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  required
+                  maxLength={128}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  autoFocus
+                />
+              </label>
             ) : (
-              <LogIn className="h-4 w-4" />
+              <>
+                <label className="field-label">
+                  Email
+                  <input
+                    className="field"
+                    type="email"
+                    autoComplete="username"
+                    required
+                    maxLength={254}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </label>
+                <div className="field-label">
+                  <label htmlFor="sign-in-password">Password</label>
+                  <PasswordInput
+                    id="sign-in-password"
+                    autoComplete="current-password"
+                    required
+                    maxLength={128}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    onKeyDown={(event) =>
+                      setCapsLock(event.getModifierState("CapsLock"))
+                    }
+                    onKeyUp={(event) =>
+                      setCapsLock(event.getModifierState("CapsLock"))
+                    }
+                    onBlur={() => setCapsLock(false)}
+                    aria-describedby={
+                      capsLock ? "caps-lock-warning" : undefined
+                    }
+                    visibilityDisabled={busy}
+                  />
+                  {capsLock && (
+                    <p
+                      id="caps-lock-warning"
+                      role="status"
+                      className="mt-1 text-xs text-warning-foreground"
+                    >
+                      Caps Lock is on.
+                    </p>
+                  )}
+                </div>
+              </>
             )}
-            {busy ? "Signing in..." : mfa ? "Verify" : "Sign in"}
-          </button>
-          {mfa && (
+            {error && (
+              <p role="alert" className="text-sm text-danger">
+                {error}
+              </p>
+            )}
             <button
-              className="command w-full"
-              type="button"
-              onClick={() => {
-                setMfa(false);
-                setCode("");
-                setError("");
-              }}
-            >
-              Back to sign in
-            </button>
-          )}
-        </form>
-        {!mfa && sso.data?.enabled && (
-          <div className="mt-6 border-t border-border pt-6">
-            <button
-              className="command w-full"
               disabled={busy}
-              type="button"
-              onClick={() => void startSso()}
+              className="command primary w-full"
+              type="submit"
             >
-              <ShieldCheck className="h-4 w-4" />
-              Sign in with {sso.data.provider_name}
+              {busy ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogIn className="h-4 w-4" />
+              )}
+              {busy ? "Signing in..." : mfa ? "Verify" : "Sign in"}
             </button>
-          </div>
-        )}
+            {mfa && (
+              <button
+                className="command w-full"
+                type="button"
+                onClick={() => {
+                  setMfa(false);
+                  setCode("");
+                  setError("");
+                }}
+              >
+                Back to sign in
+              </button>
+            )}
+          </form>
+          {!mfa && sso.data?.enabled && (
+            <div className="mt-6 border-t border-border pt-6">
+              <button
+                className="command w-full"
+                disabled={busy}
+                type="button"
+                onClick={() => void startSso()}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Sign in with {sso.data.provider_name}
+              </button>
+            </div>
+          )}
+          {!mfa && (
+            <p className="mt-6 text-sm text-muted">
+              Forgot your password? Ask your HAPPY administrator.
+            </p>
+          )}
+          <p className="mt-10 text-xs text-muted lg:hidden">
+            A Mastercard Foundation initiative in partnership with Agri-Impact.
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            Version {env.releaseVersion}
+          </p>
+        </div>
       </section>
     </main>
   );

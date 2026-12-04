@@ -8,11 +8,15 @@ test("the foundation shell renders without errors or horizontal overflow", async
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle("HAPPY Management Platform");
+  // The sign-in page leads with the programme, not the environment.
   await expect(
-    page.getByRole("heading", {
-      name: "HAPPY Management Platform",
-      exact: true,
-    }),
+    page.getByRole("heading", { level: 1, name: "HAPPY", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Harnessing Agricultural Productivity and Prosperity for Youth",
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Sign in", exact: true }),
@@ -21,10 +25,9 @@ test("the foundation shell renders without errors or horizontal overflow", async
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect(fits).toBe(true);
-  const headerBackground = await page
-    .locator("header")
-    .evaluate((element) => getComputedStyle(element).backgroundColor);
-  expect(headerBackground).toBe("rgb(255, 255, 255)");
+  await expect(
+    page.getByText("Forgot your password? Ask your HAPPY administrator."),
+  ).toBeVisible();
   expect(errors).toEqual([]);
   await page.screenshot({
     path: testInfo.outputPath("foundation.png"),
