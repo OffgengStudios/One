@@ -18,6 +18,8 @@ const config: Config = {
         "primary-foreground": "hsl(var(--primary-foreground))",
         muted: "hsl(var(--muted))",
         accent: "hsl(var(--accent))",
+        "accent-subtle": "hsl(var(--accent-subtle))",
+        sand: "hsl(var(--sand))",
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
         "success-subtle": "hsl(var(--success-subtle))",

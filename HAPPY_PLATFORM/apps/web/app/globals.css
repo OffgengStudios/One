@@ -3,15 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --background: 210 42.857% 97.2549%;
-  --foreground: 215 27.907% 16.8627%;
-  --border: 211.765 30.909% 89.2157%;
+  /* Jobberman Ghana palette: recruitment blue, warm neutrals, coral accent. */
+  --background: 42.9 24.1% 94.3%; /* #F4F2ED warm off-white */
+  --foreground: 240 3.7% 15.9%; /* #27272A */
+  --border: 42.9 19.4% 85.9%; /* #E2DED4 */
   --primary: 216 100% 36.2745%;
   --primary-hover: 216.164 100% 28.6275%;
   --primary-subtle: 217.5 100% 95.2941%;
   --primary-foreground: 0 0% 100%;
-  --muted: 221.053 13.725% 46.6667%;
-  --accent: 31 91% 56%;
+  /* Darker than Jobberman's #71717A so small text passes WCAG AA on the
+     warm background (5.7:1 instead of 4.3:1). */
+  --muted: 240 4.6% 38.6%; /* #5E5E67 */
+  /* Coral is decorative only (bars, markers): white text on it fails AA. */
+  --accent: 9.6 88.6% 48.2%; /* #E8310E */
+  --accent-subtle: 9.4 100% 93.7%; /* #FFE4DF peach */
+  --sand: 42 23.3% 83.1%; /* #DED8CA */
   --success: 145 63% 32%;
   --warning: 38 92% 50%;
   /* Status surfaces: subtle backgrounds with text colours that meet WCAG AA on them. */
@@ -20,7 +26,7 @@
   --warning-foreground: 30 85% 28%;
   --danger: 0 73.7% 41.8%;
   --danger-subtle: 0 80% 96%;
-  --heading: 225 55.556% 14.1176%;
+  --heading: 240 3.7% 15.9%; /* #27272A */
   --sidebar: 225 55.556% 14.1176%;
   --sidebar-foreground: 220 41% 90%;
   --sidebar-active: 225 30% 23.5%;
@@ -131,6 +137,7 @@ dialog h3 {
 
   .account-sidebar .nav-item.active {
     color: hsl(var(--primary-foreground));
+    box-shadow: inset 3px 0 hsl(var(--accent));
   }
 
   .account-sidebar .nav-item:hover,

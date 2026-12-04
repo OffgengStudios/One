@@ -81,7 +81,9 @@ test("selected account navigation follows shared theme tokens", async ({
     ).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(
       sidebar.getByRole("combobox", { name: "Workspace", exact: true }),
-    ).toHaveCSS("color", "rgb(31, 41, 55)");
+    ).toHaveCSS("color", "rgb(39, 39, 42)");
+    // The selected menu item carries Jobberman's coral accent marker.
+    await expect(active).toHaveCSS("box-shadow", /rgb\(232, 49, 14\)/);
     const box = (await sidebar.boundingBox())!;
     expect(box.x).toBe(0);
     expect(box.y).toBe(0);

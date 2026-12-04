@@ -175,7 +175,11 @@ function SignIn({ onSuccess }: { onSuccess: () => Promise<unknown> }) {
         >
           HAPPY
         </h1>
-        <p className="mt-2 max-w-md text-base text-white/90 lg:text-lg">
+        <span
+          aria-hidden="true"
+          className="mt-3 block h-1 w-12 rounded-full bg-accent"
+        />
+        <p className="mt-3 max-w-md text-base text-white/90 lg:text-lg">
           Harnessing Agricultural Productivity and Prosperity for Youth
         </p>
         <div className="mt-12 hidden max-w-md lg:block">
