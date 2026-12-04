@@ -1,3 +1,4 @@
+import { words } from "./format";
 import { Field } from "@/lib/demand";
 
 export const stages = [
@@ -80,11 +81,7 @@ export type Option = {
   name?: string;
 };
 
-export const label = (value: string) =>
-  value
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/^./, (letter) => letter.toUpperCase());
+export const label = (value: string) => words(value);
 
 export const candidateFields = (owners: Option[]): Field[] => [
   {

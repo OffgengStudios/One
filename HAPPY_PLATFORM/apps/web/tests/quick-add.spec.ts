@@ -216,7 +216,8 @@ test("explicit grants allow creation outside default workspaces without assignin
     page.getByRole("heading", { name: row.name, exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator("aside").getByText("Marketing", { exact: true }),
+    // The workspace name comes before the "Marketing" menu group.
+    page.locator("aside").getByText("Marketing", { exact: true }).first(),
   ).toBeVisible();
   expect((await page.request.get("/api/v1/users")).status()).toBe(403);
 });

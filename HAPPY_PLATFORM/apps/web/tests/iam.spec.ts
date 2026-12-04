@@ -75,13 +75,14 @@ test("marketing receives its workspace and cannot call account administration", 
 }, info) => {
   await login(page, "marketing@example.org");
   await expect(
-    page.locator("aside").getByText("Marketing", { exact: true }),
+    // The workspace name comes before the "Marketing" menu group.
+    page.locator("aside").getByText("Marketing", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Accounts", exact: true }),
+    page.getByRole("link", { name: "Accounts", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Roles", exact: true }),
+    page.getByRole("link", { name: "Roles", exact: true }),
   ).toHaveCount(0);
   const response = await page.request.get("/api/v1/users");
   expect(response.status()).toBe(403);

@@ -126,6 +126,10 @@ textarea {
     background: hsl(var(--sidebar-active));
   }
 
+  .account-sidebar .nav-group-label {
+    color: hsl(var(--sidebar-foreground) / 0.65);
+  }
+
   .account-sidebar .nav-item:focus-visible {
     outline: 2px solid white;
     outline-offset: 2px;

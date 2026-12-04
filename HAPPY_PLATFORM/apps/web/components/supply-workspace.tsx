@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, FormEvent } from "react";
+import { announceRecord } from "@/lib/route";
 import { SavedViews, ViewFilters } from "./saved-views";
 import {
   ArrowLeft,
@@ -19,6 +20,9 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { fieldLabel, plain, words } from "@/lib/format";
+import { NextStep, RecordFacts } from "./ui/record-header";
+import { StatusBadge } from "./ui/status-badge";
 import { all, api, ApiError, Me, time } from "@/lib/api";
 import { Field } from "@/lib/demand";
 import {
@@ -83,28 +87,21 @@ function Summary({
     <dl className="grid gap-x-6 gap-y-5 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-3">
       {keys.map((key) => (
         <div key={key} className="min-w-0">
-          <dt className="mb-1 text-xs text-muted capitalize">
-            {key.replaceAll("_", " ").replace(" raw", "").replace(" code", "")}
-          </dt>
+          <dt className="mb-1 text-xs text-muted">{fieldLabel(key)}</dt>
           <dd className="break-words text-sm">
             {key === "age_at_onboarding" &&
             row.onboarding_age_projected &&
             typeof row[key] === "number"
               ? `${row[key]} (projected)`
-              : key.endsWith("_at")
-                ? time(row[key] as string | null)
-                : typeof row[key] === "boolean"
-                  ? row[key]
-                    ? "Yes"
-                    : "No"
-                  : typeof row[key] === "object" && row[key] !== null
-                    ? Object.entries(row[key] as Record<string, unknown>)
-                        .map(
-                          ([status, count]) =>
-                            `${status.replaceAll("_", " ")}: ${count}`,
-                        )
-                        .join(", ") || "None recorded"
-                    : String(row[key] ?? "Not recorded")}
+              : key.endsWith("_at") && !row[key]
+                ? "Not recorded"
+                : typeof row[key] === "object" &&
+                    row[key] !== null &&
+                    !Array.isArray(row[key])
+                  ? Object.entries(row[key] as Record<string, unknown>)
+                      .map(([status, count]) => `${words(status)}: ${count}`)
+                      .join(", ") || "None recorded"
+                  : plain(row[key])}
           </dd>
         </div>
       ))}
@@ -147,6 +144,9 @@ export function SupplyWorkspace({
   const [identifier, setIdentifier] = useState<string | null>(
     initialIdentifier,
   );
+  useEffect(() => {
+    announceRecord("participants", identifier);
+  }, [identifier]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [createPending, setCreatePending] = useState(initialCreate);
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -466,9 +466,26 @@ function ParticipantList({
             </div>
             <ArrowRight className="h-4 w-4 shrink-0" />
           </div>
-          <p className="mt-2 break-words text-xs text-muted">
-            {String(row.community)} | {label(row.onboarding_status)} |{" "}
-            {label(row.readiness_status)}
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span>{String(row.community)}</span>
+            <StatusBadge
+              tone={
+                row.onboarding_status === "COMPLETE" ? "success" : "neutral"
+              }
+            >
+              {plain(row.onboarding_status)}
+            </StatusBadge>
+            <StatusBadge
+              tone={
+                row.readiness_status === "JOB_READY"
+                  ? "success"
+                  : row.readiness_status === "NOT_JOB_READY"
+                    ? "warning"
+                    : "neutral"
+              }
+            >
+              {plain(row.readiness_status)}
+            </StatusBadge>
           </p>
         </button>
       ))}
@@ -592,8 +609,9 @@ function Attention({ onOpen }: { onOpen: (id: string) => void; user: Me }) {
         >
           <p className="text-sm font-medium">{row.full_name}</p>
           <p className="mt-1 break-words text-xs text-muted">
-            {label(row.onboarding_status)} |{" "}
-            {row.missing_sections.join(", ") || "Review completion"}
+            {plain(row.onboarding_status)} |{" "}
+            {row.missing_sections.map(fieldLabel).join(", ") ||
+              "Review completion"}
           </p>
         </button>
       ))}
@@ -837,8 +855,16 @@ function ParticipantDetail({
               <h2 className="break-words text-xl font-semibold">
                 {row.full_name}
               </h2>
-              <p className="mt-2 text-sm capitalize text-muted">
-                {row.archived_at ? "Archived" : label(row.onboarding_status)}
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                {row.archived_at ? "Archived" : plain(row.onboarding_status)}
+                {typeof row.priority === "string" &&
+                  row.priority !== "NORMAL" && (
+                    <StatusBadge
+                      tone={row.priority === "URGENT" ? "danger" : "warning"}
+                    >
+                      {plain(row.priority)} priority
+                    </StatusBadge>
+                  )}
               </p>
               {row.completion_mode === "STAFF_ASSISTED" && (
                 <p className="mt-2 text-xs text-muted">
@@ -905,37 +931,48 @@ function ParticipantDetail({
               )}
             </div>
           </div>
-          <div className="mb-5 grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-4">
-            <div>
-              <p className="text-xs text-muted">Profile completion</p>
-              <p className="mt-2 font-semibold">
-                {row.profile_completion_pct}%
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted">Readiness</p>
-              <p className="mt-2 text-sm capitalize">
-                {label(row.readiness_status)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted">CV</p>
-              <p className="mt-2 text-sm capitalize">{label(row.cv_status)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted">Employer submission</p>
-              <p className="mt-2 text-sm">
-                {row.submission_eligible ? "Eligible" : "Blocked"}
-              </p>
-            </div>
-          </div>
-          {!row.policy_configured && (
-            <p
-              role="status"
-              className="mb-5 border-l-2 border-amber-500 pl-3 text-sm text-amber-800"
-            >
-              Onboarding policy pending approval
-            </p>
+          <RecordFacts
+            facts={[
+              { label: "Onboarding", value: plain(row.onboarding_status) },
+              {
+                label: "Profile completion",
+                value: `${row.profile_completion_pct}%`,
+              },
+              { label: "Readiness", value: plain(row.readiness_status) },
+              { label: "CV", value: plain(row.cv_status) },
+              {
+                label: "Employer submission",
+                value: row.submission_eligible ? "Eligible" : "Blocked",
+              },
+              {
+                label: "Owner",
+                value:
+                  ownerField.options?.find(
+                    (option) => option.value === row.assigned_user_id,
+                  )?.label ??
+                  (row.assigned_user_id ? "Assigned" : "Unassigned"),
+              },
+              {
+                label: "Next action",
+                value: row.next_action
+                  ? `${String(row.next_action)}${
+                      row.next_action_due_at
+                        ? ` (due ${time(String(row.next_action_due_at))})`
+                        : ""
+                    }`
+                  : "None set",
+              },
+              {
+                label: "Last updated",
+                value: time((row.updated_at as string | null) ?? null),
+              },
+            ]}
+          />
+          {!row.archived_at && (
+            <ParticipantNextStep
+              row={row}
+              onOpen={(field) => setTab(tabForField(field, can))}
+            />
           )}
           <div
             role="tablist"
@@ -1161,51 +1198,13 @@ function ParticipantDetail({
                           <button
                             key={field}
                             className="underline mr-3"
-                            onClick={() =>
-                              setTab(
-                                [
-                                  "ghana_card",
-                                  "government_id",
-                                  "date_of_birth",
-                                  "sex",
-                                  "nationality",
-                                  "disability_specify",
-                                ].includes(field) &&
-                                  can("participant_sensitive:view")
-                                  ? "Sensitive"
-                                  : [
-                                        "phone_raw",
-                                        "email",
-                                        "region_code",
-                                        "district_code",
-                                        "community",
-                                        "location_status",
-                                        "directions",
-                                      ].includes(field)
-                                    ? "Contact"
-                                    : [
-                                          "employment_status",
-                                          "current_occupation",
-                                          "sector_code",
-                                          "industry_code",
-                                          "job_type",
-                                          "job_role",
-                                          "work_region_code",
-                                          "work_district_code",
-                                          "work_community",
-                                        ].includes(field)
-                                      ? "Employment"
-                                      : field === "training_summary"
-                                        ? "Training"
-                                        : "Basic",
-                              )
-                            }
+                            onClick={() => setTab(tabForField(field, can))}
                           >
                             {field === "ghana_card"
                               ? can("participant_sensitive:edit")
                                 ? "Ghana Card (required)"
                                 : "Ghana Card — authorized staff required"
-                              : label(field)}
+                              : fieldLabel(field)}
                           </button>
                         ))}
                       </p>
@@ -1754,4 +1753,119 @@ function UploadCV({
       </form>
     </Dialog>
   );
+}
+
+/** Which onboarding tab holds a missing field. */
+function tabForField(field: string, can: (code: string) => boolean): string {
+  if (
+    [
+      "ghana_card",
+      "government_id",
+      "date_of_birth",
+      "sex",
+      "nationality",
+      "disability_specify",
+    ].includes(field)
+  )
+    return can("participant_sensitive:view") ? "Sensitive" : "Basic";
+  if (
+    [
+      "phone_raw",
+      "email",
+      "region_code",
+      "district_code",
+      "community",
+      "location_status",
+      "directions",
+    ].includes(field)
+  )
+    return "Contact";
+  if (
+    [
+      "employment_status",
+      "current_occupation",
+      "sector_code",
+      "industry_code",
+      "job_type",
+      "job_role",
+      "work_region_code",
+      "work_district_code",
+      "work_community",
+    ].includes(field)
+  )
+    return "Employment";
+  if (field === "training_summary") return "Training";
+  if (field === "consent") return "Consent";
+  return "Basic";
+}
+
+/** What is missing and what to do next for a participant. It reads only what
+ * the record already says; it never changes the record. */
+function ParticipantNextStep({
+  row,
+  onOpen,
+}: {
+  row: Participant;
+  onOpen: (field: string) => void;
+}) {
+  const missing = [
+    ...row.missing_sections.map((section) => ({
+      label: fieldLabel(section),
+      field: section,
+    })),
+    ...row.missing_fields.map((field) => ({
+      label: field === "ghana_card" ? "Ghana Card" : fieldLabel(field),
+      field,
+    })),
+  ];
+  const steps = missing.map((item) => ({
+    label: item.label,
+    onClick: () => onOpen(item.field),
+  }));
+  if (row.onboarding_status === "WITHDRAWN")
+    return (
+      <NextStep tone="info" title="Withdrawn from the programme">
+        No onboarding steps are open.
+      </NextStep>
+    );
+  if (missing.length && row.onboarding_status === "COMPLETE")
+    return (
+      <NextStep
+        tone="warning"
+        title="Marked complete, but required items are now missing"
+        steps={steps}
+      >
+        Requirements may have changed since onboarding was completed. Add the
+        missing items before submitting to employers.
+      </NextStep>
+    );
+  if (missing.length)
+    return (
+      <NextStep
+        tone="warning"
+        title="Missing before onboarding can be completed"
+        steps={steps}
+      >
+        {!row.policy_configured &&
+          "The programme has not yet approved its onboarding rules, so onboarding cannot be completed yet."}
+      </NextStep>
+    );
+  if (row.onboarding_status !== "COMPLETE")
+    return row.policy_configured ? (
+      <NextStep tone="ready" title="Ready to complete onboarding">
+        Everything required is recorded. Use Complete onboarding below.
+      </NextStep>
+    ) : (
+      <NextStep tone="info" title="Onboarding rules awaiting approval">
+        The programme has not yet approved its onboarding rules, so onboarding
+        cannot be completed yet.
+      </NextStep>
+    );
+  if (row.readiness_status === "NOT_ASSESSED")
+    return <NextStep tone="info" title="Next: assess job readiness" />;
+  if (row.cv_status === "MISSING")
+    return <NextStep tone="info" title="Next: add a CV" />;
+  if (row.submission_eligible)
+    return <NextStep tone="ready" title="Ready to submit to employers" />;
+  return null;
 }

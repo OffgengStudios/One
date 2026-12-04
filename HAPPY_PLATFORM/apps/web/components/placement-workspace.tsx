@@ -2,12 +2,16 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, CalendarCheck, Plus, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { announceRecord, RECORD_VIEWS } from "@/lib/route";
 import { all, Me, time } from "@/lib/api";
 import { Field } from "@/lib/demand";
 import { Candidate, label } from "@/lib/matching";
 import { Placement, placementFields } from "@/lib/placement";
+import { day } from "@/lib/format";
 import { DemandForm, Editor } from "./demand-form";
+import { NextStep, RecordFacts } from "./ui/record-header";
+import { StatusBadge, Tone } from "./ui/status-badge";
 import { EmployerAttestation } from "./employer-attestation";
 import { FollowThroughQueue } from "./follow-through";
 
@@ -44,6 +48,12 @@ export function PlacementWorkspace({
 }) {
   const client = useQueryClient();
   const [selected, setSelected] = useState<string | null>(initialIdentifier);
+  useEffect(() => {
+    announceRecord(
+      RECORD_VIEWS[view] === "PLACEMENT" ? view : "placements",
+      selected,
+    );
+  }, [view, selected]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const placements = useQuery({
     queryKey: ["placements"],
@@ -106,11 +116,50 @@ export function PlacementWorkspace({
                 {current.vacancy_title} | {current.organization_name}
               </p>
             </div>
-            <span className="rounded border border-border bg-white px-2 py-1 text-xs">
+            <StatusBadge tone={STATUS_TONE[current.status] ?? "neutral"}>
               {label(current.status)}
-            </span>
+            </StatusBadge>
           </div>
-          <div className="my-6 flex flex-wrap gap-2">
+          <div className="mt-5">
+            <RecordFacts
+              facts={[
+                { label: "Status", value: label(current.status) },
+                { label: "Owner", value: current.owner_name ?? "Unassigned" },
+                {
+                  label: "Expected start",
+                  value: day(current.expected_start_date),
+                },
+                {
+                  label: "Actual start",
+                  value: day(current.actual_start_date),
+                },
+                {
+                  label: "First income",
+                  value: current.first_income
+                    ? `${label(current.first_income.status)}${
+                        current.first_income.actual_income_received_date
+                          ? `, paid ${day(current.first_income.actual_income_received_date)}`
+                          : current.first_income.verification_due_date
+                            ? `, due ${day(current.first_income.verification_due_date)}`
+                            : ""
+                      }`
+                    : "Not scheduled",
+                },
+                {
+                  label: "Salary",
+                  value: current.salary_amount
+                    ? `${current.salary_currency} ${Number(current.salary_amount).toLocaleString("en-GB")}${
+                        current.salary_frequency
+                          ? ` ${label(current.salary_frequency).toLowerCase()}`
+                          : ""
+                      }`
+                    : "Not recorded",
+                },
+              ]}
+            />
+            <PlacementNextStep placement={current} />
+          </div>
+          <div className="mb-6 flex flex-wrap gap-2">
             {canEdit && current.status === "START_PENDING" && (
               <>
                 <button
@@ -480,4 +529,67 @@ export function PlacementWorkspace({
       )}
     </div>
   );
+}
+
+const STATUS_TONE: Record<string, Tone> = {
+  START_PENDING: "info",
+  STARTED: "info",
+  AWAITING_FIRST_INCOME: "warning",
+  CONFIRMED: "success",
+  ENDED: "neutral",
+  FAILED_TO_START: "danger",
+  CANCELLED: "neutral",
+};
+
+/** The placement's next step, from what the record already says. Confirming
+ * start and income stays a human decision made with the buttons below. */
+function PlacementNextStep({ placement }: { placement: Placement }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const first = placement.first_income;
+  if (placement.status === "START_PENDING")
+    return placement.expected_start_date &&
+      placement.expected_start_date < today ? (
+      <NextStep
+        tone="warning"
+        title={`Start date passed (${day(placement.expected_start_date)})`}
+      >
+        Confirm the actual start, or close the start if it did not happen.
+      </NextStep>
+    ) : (
+      <NextStep
+        tone="info"
+        title={
+          placement.expected_start_date
+            ? `Next: confirm the start, expected ${day(placement.expected_start_date)}`
+            : "Next: confirm the actual start"
+        }
+      />
+    );
+  if (placement.status === "AWAITING_FIRST_INCOME")
+    return first?.verification_due_date &&
+      first.verification_due_date <= today ? (
+      <NextStep
+        tone="warning"
+        title={`First income ${first.verification_due_date < today ? "overdue" : "due today"}`}
+      >
+        Check with the participant and employer, then confirm income or record a
+        delay.
+      </NextStep>
+    ) : (
+      <NextStep
+        tone="info"
+        title={
+          first?.verification_due_date
+            ? `Waiting for first pay, due ${day(first.verification_due_date)}`
+            : "Waiting for first pay"
+        }
+      />
+    );
+  if (placement.status === "CONFIRMED" && !placement.employment_end_date)
+    return (
+      <NextStep tone="ready" title="Confirmed placement">
+        Follow-ups track whether they are still working.
+      </NextStep>
+    );
+  return null;
 }

@@ -46,7 +46,14 @@ import { AccountNavigation } from "./account-navigation";
 import { ProfileMenu } from "./profile-menu";
 import { PasswordInput } from "./password-input";
 import { GlobalSearch } from "./global-search";
-import { SearchItem } from "@/lib/search";
+import {
+  OpenRecord,
+  RECORD_HOME,
+  RECORD_VIEWS,
+  readRoute,
+  Route,
+  routeHref,
+} from "@/lib/route";
 import { QuickAdd, QuickAddKind } from "./quick-add";
 import { MatchingWorkspace } from "./matching-workspace";
 import { PlacementWorkspace } from "./placement-workspace";
@@ -259,11 +266,18 @@ function Experience() {
     queryFn: () => api<Me>("/auth/me"),
     staleTime: 0,
   });
-  const [view, setView] = useState("work");
+  const [initial] = useState<Route>(() =>
+    typeof window === "undefined"
+      ? { view: "work", id: null, ws: null }
+      : readRoute(window.location),
+  );
+  const [view, setView] = useState(initial.view);
   const [navigationVersion, setNavigationVersion] = useState(0);
-  const [workspace, setWorkspace] = useState("");
+  const [workspace, setWorkspace] = useState(initial.ws ?? "");
   const [error, setError] = useState("");
-  const [record, setRecord] = useState<SearchItem | null>(null);
+  const [record, setRecord] = useState<OpenRecord | null>(
+    initial.id ? { view: initial.view, id: initial.id } : null,
+  );
   const [create, setCreate] = useState<QuickAddKind | null>(null);
   const content = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -275,20 +289,38 @@ function Experience() {
       setView(target.view);
       setCreate(null);
       setNavigationVersion((value) => value + 1);
-      setRecord(
+      setRecord(target.id ? { view: target.view, id: target.id } : null);
+    };
+    // A screen opened or closed a record: follow it without remounting.
+    const opened = (event: Event) => {
+      const target = (event as CustomEvent<{ view: string; id: string | null }>)
+        .detail;
+      setRecord((current) =>
         target.id
-          ? {
-              entity_type: "PARTICIPANT",
-              id: target.id,
-              code: "",
-              label: "",
-              context: null,
-            }
+          ? current?.id === target.id && current.view === target.view
+            ? current
+            : { view: target.view, id: target.id }
           : null,
       );
     };
+    // Back and Forward: show whatever the address now says.
+    const moved = () => {
+      const route = readRoute(window.location);
+      setView(route.view);
+      if (route.ws) setWorkspace(route.ws);
+      setRecord(route.id ? { view: route.view, id: route.id } : null);
+      setCreate(null);
+      setError("");
+      setNavigationVersion((value) => value + 1);
+    };
     window.addEventListener("happy:navigate", navigate);
-    return () => window.removeEventListener("happy:navigate", navigate);
+    window.addEventListener("happy:record", opened);
+    window.addEventListener("popstate", moved);
+    return () => {
+      window.removeEventListener("happy:navigate", navigate);
+      window.removeEventListener("happy:record", opened);
+      window.removeEventListener("popstate", moved);
+    };
   }, []);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -338,9 +370,11 @@ function Experience() {
         <SignIn
           onSuccess={async () => {
             client.removeQueries();
-            setView("work");
-            setWorkspace("");
-            setRecord(null);
+            // Land on the address that was opened, e.g. a shared link.
+            const route = readRoute(window.location);
+            setView(route.view);
+            setWorkspace(route.ws ?? "");
+            setRecord(route.id ? { view: route.view, id: route.id } : null);
             setCreate(null);
             await me.refetch();
           }}
@@ -541,25 +575,32 @@ function Experience() {
       return false;
     }
   }
+  const title = navigation.find((item) => item.id === active)?.name;
+  const wsCode = user.workspaces.length > 1 ? (selected?.code ?? null) : null;
+  // A record is only reflected in the address on a screen this user can open.
+  const shown =
+    record && navigation.some((item) => item.id === record.view)
+      ? record
+      : null;
+  const href = routeHref({
+    view: shown?.view ?? active,
+    id: shown?.id ?? null,
+    ws: wsCode,
+  });
   return (
     <main className="authenticated-shell min-h-screen pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">
+      <RouteSync
+        href={href}
+        title={title ? `${title} · HAPPY` : "HAPPY Management Platform"}
+      />
       <Header compact>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
           <GlobalSearch
             user={user}
             onOpen={(item) => {
-              setView(
-                item.entity_type === "PARTICIPANT"
-                  ? "participants"
-                  : item.entity_type === "CAMPAIGN"
-                    ? "campaigns"
-                    : item.entity_type === "PLACEMENT"
-                      ? "placements"
-                      : item.entity_type === "ORGANIZATION"
-                        ? "employers"
-                        : "vacancies",
-              );
-              setRecord(item);
+              const home = RECORD_HOME[item.entity_type] ?? "vacancies";
+              setView(home);
+              setRecord({ view: home, id: item.id });
               setCreate(null);
               setNavigationVersion((value) => value + 1);
               setError("");
@@ -624,6 +665,7 @@ function Experience() {
             items={navigation}
             active={active}
             workspace={selected?.code ?? ""}
+            hrefFor={(id) => routeHref({ view: id, id: null, ws: wsCode })}
             onNavigate={(id) => {
               setView(id);
               setRecord(null);
@@ -674,14 +716,9 @@ function Experience() {
               user={user}
               initialCreate={create === active}
               initialSelection={
-                record && record.entity_type !== "PARTICIPANT"
-                  ? {
-                      kind:
-                        record.entity_type === "ORGANIZATION"
-                          ? "employers"
-                          : "vacancies",
-                      id: record.id,
-                    }
+                record &&
+                (record.view === "employers" || record.view === "vacancies")
+                  ? { kind: record.view, id: record.id }
                   : null
               }
             />
@@ -700,7 +737,7 @@ function Experience() {
                 user={user}
                 initialCreate={create === "participants"}
                 initialIdentifier={
-                  record?.entity_type === "PARTICIPANT" ? record.id : null
+                  record?.view === "participants" ? record.id : null
                 }
               />
             ) : (
@@ -729,7 +766,9 @@ function Experience() {
                 view={active}
                 user={user}
                 initialIdentifier={
-                  record?.entity_type === "PLACEMENT" ? record.id : null
+                  record && RECORD_VIEWS[record.view] === "PLACEMENT"
+                    ? record.id
+                    : null
                 }
               />
             ) : (
@@ -761,7 +800,7 @@ function Experience() {
                 view={active}
                 user={user}
                 initialIdentifier={
-                  record?.entity_type === "CAMPAIGN" ? record.id : null
+                  record?.view === "campaigns" ? record.id : null
                 }
               />
             ) : (
@@ -809,4 +848,23 @@ function Experience() {
       />
     </main>
   );
+}
+
+/** Keep the address bar and history in step with the screen. The first sync
+ * replaces (so landing on "/" adds no extra Back step); later ones push. Back
+ * and Forward set the screen from the address, so they never push again. */
+function RouteSync({ href, title }: { href: string; title: string }) {
+  const first = useRef(true);
+  useEffect(() => {
+    const current = window.location.pathname + window.location.search;
+    if (current !== href) {
+      if (first.current) window.history.replaceState(null, "", href);
+      else window.history.pushState(null, "", href);
+    }
+    first.current = false;
+  }, [href]);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+  return null;
 }

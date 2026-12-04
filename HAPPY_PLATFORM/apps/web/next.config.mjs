@@ -52,12 +52,15 @@ const nextConfig = {
     ];
   },
   async rewrites() {
-    return [
-      {
-        source: "/api/v1/:path*",
-        destination: apiOrigin() + "/api/v1/:path*",
-      },
-    ];
+    // beforeFiles: the API proxy must win over the app's catch-all screen route.
+    return {
+      beforeFiles: [
+        {
+          source: "/api/v1/:path*",
+          destination: apiOrigin() + "/api/v1/:path*",
+        },
+      ],
+    };
   },
 };
 

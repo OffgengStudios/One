@@ -439,3 +439,31 @@ now include denied-editor intake and preserved defaults for eligible staff.
 Full local CI passed: 220 backend, four environment and 68 browser tests, plus
 dependency audits. User visual acceptance and operational policy/scanner gates
 remain open.
+
+## 21. Wayfinding and Record Headers (04 Dec 2026)
+
+**Addresses.** Every screen has its own address: `/{screen}`, for example
+`/participants` or `/follow-through`. Participants, placements, employers,
+vacancies and campaigns also have one per record: `/{screen}/{record id}`. An
+optional `?ws=` keeps the chosen workspace. Refresh stays on the same screen,
+Back and Forward step through screens, menu items can be opened in a new tab,
+and a shared link opens the same record after sign-in. An address grants no
+access: the server and the screen still check permissions. The code is in
+`apps/web/lib/route.ts`.
+
+**Menu.** The menu is grouped in programme order: Demand, Supply, Matching,
+Placement, M&E, Marketing, Management, Administration and Account. The group
+for the signed-in workspace comes first, and Placement follows Matching for
+matching staff. The phone's "More" sheet uses the same groups.
+
+**Plain words.** Show stored values through `apps/web/lib/format.ts`:
+`plain()` turns codes into words ("NOT_RECORDED" becomes "Not recorded") and
+dates into "4 Dec 2026". Don't print raw API values.
+
+**Record header.** Participant, placement, employer and vacancy records show the
+same facts strip (`components/ui/record-header.tsx`): status, owner, priority
+where set, next action or key dates, and last update. A "Next step" box follows
+it, saying what is missing or what to do next. It reads only what the record
+already says. It never changes the record, and confirming start, income or
+onboarding stays a staff action. A participant marked complete whose required
+items are now missing gets a warning instead of a silent contradiction.

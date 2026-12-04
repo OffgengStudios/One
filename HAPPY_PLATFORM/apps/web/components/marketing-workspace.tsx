@@ -11,7 +11,8 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { announceRecord } from "@/lib/route";
 import { all, api, Me } from "@/lib/api";
 import { Field } from "@/lib/demand";
 import {
@@ -43,6 +44,9 @@ export function MarketingWorkspace({
   const [selectedCampaign, setSelectedCampaign] = useState<string | null>(
     initialIdentifier,
   );
+  useEffect(() => {
+    announceRecord("campaigns", selectedCampaign);
+  }, [selectedCampaign]);
   const section = view === "work" ? "requests" : view;
   const requests = useQuery({
     queryKey: ["marketing", "requests"],

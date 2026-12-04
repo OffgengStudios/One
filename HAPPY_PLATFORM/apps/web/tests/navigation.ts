@@ -6,14 +6,14 @@ export async function navigate(page: Page, name: string) {
   ).toBeVisible();
   const item = page
     .getByRole("navigation", { name: "Account navigation", exact: true })
-    .getByRole("button", { name, exact: true });
+    .getByRole("link", { name, exact: true });
   if (await item.isVisible()) {
     await item.click();
     return;
   }
   await page.getByRole("button", { name: "More", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "More", exact: true });
-  await menu.getByRole("button", { name, exact: true }).click();
+  await menu.getByRole("link", { name, exact: true }).click();
   await expect(menu).toHaveCount(0);
 }
 

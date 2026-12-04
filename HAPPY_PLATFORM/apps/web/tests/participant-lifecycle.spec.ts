@@ -203,7 +203,7 @@ test("participant lifecycle preserves independent IDs and event ages", async ({
     .fill("Synthetic lifecycle verification only");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("SELF", { exact: true })).toBeVisible();
+  await expect(page.getByText("Self", { exact: true })).toBeVisible();
   expect(
     (
       await (

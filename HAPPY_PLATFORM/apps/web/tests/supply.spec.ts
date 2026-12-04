@@ -239,7 +239,7 @@ test("a denied participant permission shows an actionable Supply access state", 
     "Participant access is not permitted. Contact an administrator.",
   );
   await expect(
-    page.getByRole("button", { name: "Participants", exact: true }),
+    page.getByRole("link", { name: "Participants", exact: true }),
   ).toHaveCount(0);
   expect((await page.request.get("/api/v1/participants")).status()).toBe(403);
   expect((await page.request.get("/api/v1/supply/my-work")).status()).toBe(403);
@@ -249,7 +249,7 @@ test("private CV approval and download preserve the current version when a new s
   page,
 }, info) => {
   await login(page);
-  await page.getByRole("button", { name: "Participants", exact: true }).click();
+  await page.getByRole("link", { name: "Participants", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Search", exact: true })
     .fill("Synthetic CV Fixture " + info.project.name);
@@ -301,7 +301,7 @@ test("private CV approval and download preserve the current version when a new s
   });
   await dialog.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText(/Version \d+ \| scanning/)).toBeVisible();
+  await expect(page.getByText(/Version \d+ \| Scanning/)).toBeVisible();
   const current = await (
     await page.request.get("/api/v1/participants/" + participant.id)
   ).json();
@@ -349,7 +349,7 @@ test("private CV approval and download preserve the current version when a new s
   await page.getByRole("button", { name: "Rescan", exact: true }).click();
   expect((await rescanned).status()).toBe(200);
   await (await refreshed).json();
-  await expect(page.getByText(/Version \d+ \| scanning/)).toBeVisible();
+  await expect(page.getByText(/Version \d+ \| Scanning/)).toBeVisible();
   await expect(
     page.getByRole("button", {
       name: "Download CV version " + pending.version_number,
@@ -371,7 +371,7 @@ test("private CV approval and download preserve the current version when a new s
     .getByLabel("Reason", { exact: true })
     .fill("Synthetic superseded upload");
   await save(page, "Archive CV");
-  await expect(page.getByText(/Version \d+ \| archived/)).toBeVisible();
+  await expect(page.getByText(/Version \d+ \| Archived/)).toBeVisible();
   const after = await (
     await page.request.get("/api/v1/participants/" + participant.id)
   ).json();
@@ -463,7 +463,7 @@ test("Supply staff completes progressive onboarding and withdraws consent", asyn
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await login(page);
-  await page.getByRole("button", { name: "Participants", exact: true }).click();
+  await page.getByRole("link", { name: "Participants", exact: true }).click();
   await page
     .getByRole("button", { name: "New participant", exact: true })
     .click();
@@ -541,7 +541,7 @@ test("Supply staff completes progressive onboarding and withdraws consent", asyn
   await dialog.getByLabel("Participant agreed to the recorded notice").check();
   await save(page, "Record consent");
   await expect(
-    page.getByText("programme consent", { exact: true }),
+    page.getByText("Programme consent", { exact: true }),
   ).toBeVisible();
   await onboardingSection(page, "Review");
   await page
@@ -616,7 +616,7 @@ test("Supply staff completes progressive onboarding and withdraws consent", asyn
   await expect(
     page.getByRole("tab", { name: "Sensitive", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Supply Dashboard", exact: true }),
   ).toBeVisible();
@@ -630,7 +630,7 @@ test("Supply staff completes progressive onboarding and withdraws consent", asyn
   });
   await page.getByRole("button", { name: "Job ready", exact: false }).click();
   await expect(page.getByRole("button", { name, exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "My Work", exact: true }).click();
+  await page.getByRole("link", { name: "My Work", exact: true }).click();
   await expect(
     page
       .getByRole("region", { name: "Overdue", exact: true })
@@ -651,7 +651,9 @@ test("Supply staff completes progressive onboarding and withdraws consent", asyn
     .getByLabel("Reason", { exact: true })
     .fill("Synthetic participant withdrawal");
   await save(page, "Withdraw consent");
-  await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
+  await expect(
+    page.locator('dt:text-is("Employer submission") + dd'),
+  ).toHaveText("Blocked");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -664,7 +666,7 @@ test("Matching participant reader has no onboarding or sensitive editing access"
   page,
 }, info) => {
   await login(page, "matching@example.org");
-  await page.getByRole("button", { name: "Participants", exact: true }).click();
+  await page.getByRole("link", { name: "Participants", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "New participant", exact: true }),
   ).toHaveCount(0);
@@ -810,8 +812,8 @@ test("Supply staff reviews advisory CV parser suggestions without automatic over
   await expect(
     page.getByText("approved | SYNTHETIC_BROWSER_PARSER", { exact: false }),
   ).toBeVisible();
-  await expect(page.getByText("approve", { exact: true })).toBeVisible();
-  await expect(page.getByText("reject", { exact: true })).toBeVisible();
+  await expect(page.getByText("Approve", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reject", { exact: true })).toBeVisible();
   await page.screenshot({
     path: info.outputPath("cv-parser-review.png"),
     fullPage: true,

@@ -19,7 +19,9 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { announceRecord } from "@/lib/route";
 import { all, api, ApiError, downloadGet, Me, time } from "@/lib/api";
+import { NextStep, RecordFacts } from "./ui/record-header";
 import {
   contactFields,
   DemandPage,
@@ -103,8 +105,7 @@ function vacancyEditor(
 }
 const pathFor = (kind: Kind) =>
   kind === "employers" ? "/organizations" : "/vacancies";
-const label = (value: unknown) =>
-  display(value).replaceAll("_", " ").toLowerCase();
+const label = (value: unknown) => display(value);
 type Metric = {
   code: string;
   label: string;
@@ -187,6 +188,9 @@ export function DemandWorkspace({
   const [selection, setSelection] = useState<{ kind: Kind; id: string } | null>(
     initialSelection,
   );
+  useEffect(() => {
+    announceRecord(selection?.kind ?? "employers", selection?.id ?? null);
+  }, [selection]);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [trail, setTrail] = useState<{ kind: Kind; id: string }[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -1125,15 +1129,50 @@ function RecordDetail({
                 )}
             </div>
           </div>
-          {row.headcount && (
-            <div className="mb-6 grid grid-cols-2 gap-5 border-y border-border py-4 sm:grid-cols-4">
-              {Object.entries(row.headcount).map(([key, value]) => (
-                <div key={key}>
-                  <p className="text-xs capitalize text-muted">{label(key)}</p>
-                  <p className="mt-1 text-lg font-semibold">{value}</p>
-                </div>
-              ))}
-            </div>
+          <RecordFacts
+            facts={
+              kind === "employers"
+                ? [
+                    { label: "Partnership", value: label(row.status) },
+                    {
+                      label: "Relationship owner",
+                      value: ownerName(fields, row, "relationship_owner_id"),
+                    },
+                    { label: "Sector", value: display(row.sector_code) },
+                    {
+                      label: "Last updated",
+                      value: time((row.updated_at as string | null) ?? null),
+                    },
+                  ]
+                : [
+                    { label: "Status", value: label(row.status) },
+                    {
+                      label: "Action owner",
+                      value: ownerName(fields, row, "owner_id"),
+                    },
+                    {
+                      label: "Demand owner",
+                      value: ownerName(fields, row, "demand_owner_id"),
+                    },
+                    { label: "Deadline", value: display(row.deadline) },
+                    {
+                      label: "Positions required",
+                      value: row.headcount?.required ?? 0,
+                    },
+                    { label: "Started", value: row.headcount?.started ?? 0 },
+                    {
+                      label: "Confirmed placements",
+                      value: row.headcount?.confirmed_placements ?? 0,
+                    },
+                    {
+                      label: "Outstanding",
+                      value: row.headcount?.outstanding ?? 0,
+                    },
+                  ]
+            }
+          />
+          {kind === "vacancies" && !row.archived_at && (
+            <VacancyNextStep row={row} />
           )}
           <div
             role="tablist"
@@ -1885,4 +1924,50 @@ function changeValue(value: unknown, field: string): string {
     });
   }
   return display(value);
+}
+
+/** An owner's name from the form's owner options, without another request. */
+function ownerName(fields: Field[], row: DemandRecord, key: string): string {
+  const value = row[key];
+  if (!value) return "Unassigned";
+  return (
+    fields
+      .find((field) => field.key === key)
+      ?.options?.find((option) => option.value === String(value))?.label ??
+    "Assigned"
+  );
+}
+
+/** A vacancy's next step from its status, deadline and headcount. */
+function VacancyNextStep({ row }: { row: DemandRecord }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const outstanding = row.headcount?.outstanding ?? 0;
+  const deadline = typeof row.deadline === "string" ? row.deadline : null;
+  if (row.status === "DRAFT")
+    return (
+      <NextStep
+        tone="info"
+        title="Draft: confirm the details, then activate it"
+      />
+    );
+  if (row.status !== "ACTIVE") return null;
+  if (deadline && deadline < today && outstanding > 0)
+    return (
+      <NextStep
+        tone="warning"
+        title={`Deadline passed (${display(deadline)}) with ${outstanding} ${outstanding === 1 ? "position" : "positions"} still open`}
+      >
+        Agree a new deadline with the employer, or close the vacancy.
+      </NextStep>
+    );
+  if (outstanding > 0)
+    return (
+      <NextStep
+        tone="info"
+        title={`${outstanding} ${outstanding === 1 ? "position" : "positions"} still to fill`}
+      >
+        Find candidates in the matching pipeline.
+      </NextStep>
+    );
+  return <NextStep tone="ready" title="All positions filled" />;
 }

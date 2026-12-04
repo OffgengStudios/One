@@ -30,7 +30,17 @@ async function relationship(page: Page, target: string) {
   await save(page, "Change relationship status");
   await expect(
     page.getByRole("tabpanel").getByRole("heading", {
-      name: target.replaceAll("_", " ").toLowerCase(),
+      // Statuses read as plain words, e.g. "MOU_SIGNED" -> "MOU signed".
+      name: target
+        .split("_")
+        .map((part, index) =>
+          part === "MOU"
+            ? part
+            : index === 0
+              ? part[0] + part.slice(1).toLowerCase()
+              : part.toLowerCase(),
+        )
+        .join(" "),
       exact: true,
     }),
   ).toBeVisible();
@@ -78,7 +88,7 @@ test("Demand staff completes an employer-to-vacancy workflow", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await login(page);
-  await page.getByRole("button", { name: "Employers", exact: true }).click();
+  await page.getByRole("link", { name: "Employers", exact: true }).click();
   await page.getByRole("button", { name: "New employer", exact: true }).click();
   const employerName = "Browser Logistics " + info.project.name;
   const actionTitle = "Review new recruitment brief " + info.project.name;
@@ -187,7 +197,7 @@ test("Demand staff completes an employer-to-vacancy workflow", async ({
     fullPage: true,
   });
   await vacancyStatus(page, "CLOSED");
-  await page.getByRole("button", { name: "My Work", exact: true }).click();
+  await page.getByRole("link", { name: "My Work", exact: true }).click();
   await expect(
     page
       .getByRole("region", { name: "Overdue", exact: true })
@@ -207,7 +217,7 @@ test("Demand staff completes an employer-to-vacancy workflow", async ({
     path: info.outputPath("my-work.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Demand Dashboard", exact: true }),
   ).toBeVisible();
@@ -244,9 +254,9 @@ test("Marketing sees vacancies without employer contact or editing access", asyn
 }, info) => {
   await login(page, "marketing@example.org");
   await expect(
-    page.getByRole("button", { name: "Employers", exact: true }),
+    page.getByRole("link", { name: "Employers", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Vacancies", exact: true }).click();
+  await page.getByRole("link", { name: "Vacancies", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Vacancies", exact: true }),
   ).toBeVisible();

@@ -1,3 +1,4 @@
+import { plain } from "./format";
 export type DemandRecord = Record<string, unknown> & {
   id: string;
   version: number;
@@ -230,9 +231,7 @@ export const requirementFields: Field[] = [
   reasonField,
 ];
 export function display(value: unknown): string {
-  if (value === null || value === undefined || value === "")
-    return "Not recorded";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  if (Array.isArray(value) || (typeof value === "object" && value !== null))
+    return JSON.stringify(value);
+  return plain(value);
 }

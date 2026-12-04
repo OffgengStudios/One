@@ -1,3 +1,4 @@
+import { plain, words } from "./format";
 import { Field } from "./demand";
 
 export type Participant = Record<string, unknown> & {
@@ -53,10 +54,7 @@ export type ParserJob = {
   error_message: string | null;
   result: ParserResult | null;
 };
-export const label = (value: unknown) =>
-  String(value ?? "Not recorded")
-    .replaceAll("_", " ")
-    .toLowerCase();
+export const label = (value: unknown) => plain(value);
 const text = (key: string, label: string, max = 150): Field => ({
   key,
   label,
@@ -69,7 +67,7 @@ const select = (key: string, label: string, values: string[]): Field => ({
   required: true,
   options: values.map((value) => ({
     value,
-    label: value.replaceAll("_", " ").toLowerCase(),
+    label: words(value),
   })),
 });
 export const basicFields: Field[] = [

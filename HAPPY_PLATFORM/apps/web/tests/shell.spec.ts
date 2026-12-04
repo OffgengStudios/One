@@ -30,7 +30,9 @@ test("the account shell uses a sidebar on desktop and a compact bottom bar on mo
   const more = navigation.getByRole("button", { name: "More", exact: true });
   if (isMobile) {
     await expect(more).toBeVisible();
-    await expect(navigation.getByRole("button")).toHaveCount(4);
+    // Three primary screens as links, plus the More button.
+    await expect(navigation.getByRole("link")).toHaveCount(3);
+    await expect(navigation.getByRole("button")).toHaveCount(1);
     const navBox = (await navigation.boundingBox())!;
     expect(
       Math.abs(navBox.y + navBox.height - page.viewportSize()!.height),
@@ -49,7 +51,7 @@ test("the account shell uses a sidebar on desktop and a compact bottom bar on mo
   } else {
     await expect(more).toHaveCount(0);
     await expect(
-      navigation.getByRole("button", { name: "Accounts", exact: true }),
+      navigation.getByRole("link", { name: "Accounts", exact: true }),
     ).toBeVisible();
     expect((await navigation.boundingBox())!.width).toBeLessThan(240);
   }
@@ -78,7 +80,7 @@ test("workspace navigation adapts without losing overflow access or keyboard dis
   await expect(
     page
       .getByRole("navigation", { name: "Account navigation", exact: true })
-      .getByRole("button", { name: "Participants", exact: true }),
+      .getByRole("link", { name: "Participants", exact: true }),
   ).toBeVisible();
   if (isMobile) {
     await page.setViewportSize({ width: 320, height: 700 });
@@ -87,10 +89,10 @@ test("workspace navigation adapts without losing overflow access or keyboard dis
     const menu = page.getByRole("dialog", { name: "More", exact: true });
     await expect(menu).toBeVisible();
     await expect(
-      menu.getByRole("button", { name: "Accounts", exact: true }),
+      menu.getByRole("link", { name: "Accounts", exact: true }),
     ).toBeVisible();
     await expect(
-      menu.getByRole("button", { name: "Employers", exact: true }),
+      menu.getByRole("link", { name: "Employers", exact: true }),
     ).toBeVisible();
     await expect
       .poll(async () => {
@@ -120,7 +122,7 @@ test("workspace navigation adapts without losing overflow access or keyboard dis
     await expect(
       page
         .getByRole("dialog", { name: "More", exact: true })
-        .getByRole("button", { name: "Accounts", exact: true }),
+        .getByRole("link", { name: "Accounts", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(
@@ -128,7 +130,7 @@ test("workspace navigation adapts without losing overflow access or keyboard dis
     ).toHaveCount(0);
     const selected = page
       .getByRole("navigation", { name: "Account navigation", exact: true })
-      .getByRole("button", { name: "Accounts", exact: true });
+      .getByRole("link", { name: "Accounts", exact: true });
     await expect(selected).toHaveAttribute("aria-current", "page");
     await expect(selected).toBeFocused();
   }
@@ -142,13 +144,13 @@ test("the overflow menu cannot reveal forbidden account controls and expires wit
   if (isMobile)
     await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Accounts", exact: true }),
+    page.getByRole("link", { name: "Accounts", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Roles", exact: true }),
+    page.getByRole("link", { name: "Roles", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Audit history", exact: true }),
+    page.getByRole("link", { name: "Audit history", exact: true }),
   ).toHaveCount(0);
   expect((await page.request.get("/api/v1/users")).status()).toBe(403);
   const csrf = (await page.context().cookies()).find(

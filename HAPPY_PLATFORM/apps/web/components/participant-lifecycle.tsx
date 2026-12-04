@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { all, Me } from "@/lib/api";
+import { plain } from "@/lib/format";
 import { Field } from "@/lib/demand";
 import { Participant, SupplyItem } from "@/lib/supply";
 import { Editor } from "./demand-form";
@@ -103,15 +104,7 @@ function Detail({ values }: { values: Record<string, unknown> }) {
       {Object.entries(values).map(([key, value]) => (
         <div key={key} className="min-w-0">
           <dt className="text-xs text-muted">{key}</dt>
-          <dd className="break-words text-sm">
-            {value === null || value === undefined
-              ? "Not recorded"
-              : typeof value === "boolean"
-                ? value
-                  ? "Yes"
-                  : "No"
-                : String(value)}
-          </dd>
+          <dd className="break-words text-sm">{plain(value)}</dd>
         </div>
       ))}
     </dl>
