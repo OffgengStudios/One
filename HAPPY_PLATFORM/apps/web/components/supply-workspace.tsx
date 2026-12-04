@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { day, fieldLabel, plain, words } from "@/lib/format";
 import { NextStep, RecordFacts } from "./ui/record-header";
+import { SortHeader, SortSelect } from "./ui/sort-header";
 import { StatusBadge } from "./ui/status-badge";
 import { all, api, ApiError, Me, time } from "@/lib/api";
 import { rememberRecent } from "@/lib/recent";
@@ -288,12 +289,18 @@ function ParticipantList({
   owners?: { value: string; label: string }[];
 }) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [sort, setSort] = useState("");
   const cursor = cursors[cursors.length - 1];
   const params = new URLSearchParams({
     ...filters,
     limit: "25",
+    ...(sort ? { sort } : {}),
     ...(cursor ? { cursor } : {}),
   });
+  function sortBy(value: string) {
+    setCursors([null]);
+    setSort(value);
+  }
   const query = useQuery({
     queryKey: ["supply", "participants", params.toString()],
     queryFn: () =>
@@ -465,21 +472,13 @@ function ParticipantList({
             {query.data.items.length === 1 ? "participant" : "participants"}
             {cursors.length > 1 ? ` (page ${cursors.length})` : ""}
           </p>
-          <div
-            aria-hidden="true"
-            className={
-              PARTICIPANT_COLUMNS +
-              " hidden border-b border-border pb-2 text-xs font-medium text-muted lg:grid"
-            }
-          >
-            <span>Participant</span>
-            <span>Community</span>
-            <span>Onboarding</span>
-            <span>Readiness</span>
-            <span>Owner</span>
-            <span>Next action</span>
-            <span>Updated</span>
-          </div>
+          <SortSelect columns={PARTICIPANT_SORT} sort={sort} onSort={sortBy} />
+          <SortHeader
+            columns={PARTICIPANT_SORT}
+            sort={sort}
+            onSort={sortBy}
+            className={PARTICIPANT_COLUMNS}
+          />
         </>
       )}
       {query.data?.items.map((row) => (
@@ -1937,3 +1936,13 @@ function ParticipantNextStep({
 /** Column grid for the participant list on wide screens; stacked on phones. */
 const PARTICIPANT_COLUMNS =
   "grid gap-2 lg:grid-cols-[minmax(12rem,2fr)_1fr_1fr_1fr_1fr_minmax(10rem,1.5fr)_6rem] lg:gap-4";
+
+const PARTICIPANT_SORT = [
+  { label: "Participant", key: "name" },
+  { label: "Community", key: "community" },
+  { label: "Onboarding", key: "onboarding" },
+  { label: "Readiness", key: "readiness" },
+  { label: "Owner" },
+  { label: "Next action", key: "next_action_due" },
+  { label: "Updated", key: "updated" },
+];

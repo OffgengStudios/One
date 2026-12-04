@@ -475,8 +475,10 @@ and last update. Vacancies: status, priority, open positions, deadline, demand
 owner and last update. On phones each row stacks with short labels. Open
 vacancies appear only for staff who can see vacancies, and last contact only
 for staff who can see the interaction log. Lists show how many records are on
-the page. They are not sortable yet, because the API pages with cursors and
-sorting one page would mislead.
+the page. Sortable column headings sort on the server
+(`?sort=name`, `?sort=-updated`), so the order holds across every page;
+clicking cycles A–Z, Z–A and the default order. Phones get a "Sort by" select.
+Owner, open vacancies, last contact and positions are not sortable.
 
 **Recently opened.** Search shows the last eight records opened when its box
 is empty. They are kept in this browser tab only (`sessionStorage`) and cleared

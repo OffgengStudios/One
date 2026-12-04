@@ -53,7 +53,9 @@ test("screens and records have their own addresses for refresh, Back and shared 
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 
   // The record is listed under "Recently opened" in search.
-  await page.getByRole("button", { name: "Global search", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Global search", exact: true })
+    .click();
   const search = page.getByRole("dialog", { name: "Search", exact: true });
   await expect(
     search
@@ -119,4 +121,47 @@ test("the menu is grouped by programme stage with the user's workspace first", a
   await expect(
     page.getByRole("combobox", { name: "Workspace", exact: true }),
   ).toHaveValue("SUPPLY");
+});
+
+test("list columns sort on the server and cycle through both directions", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  await signIn(page, "admin@example.org");
+  await navigate(page, "Employers");
+  if (isMobile) {
+    const select = page.getByRole("combobox", { name: "Sort by" });
+    const sorted = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/v1/organizations") &&
+        response.url().includes("sort=-name"),
+    );
+    await select.selectOption("-name");
+    expect((await sorted).status()).toBe(200);
+    return;
+  }
+  const byName = page.getByRole("button", { name: /^Sort by Employer/ });
+  const ascending = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/organizations") &&
+      /[?&]sort=name(&|$)/.test(response.url()),
+  );
+  await byName.click();
+  expect((await ascending).status()).toBe(200);
+  await expect(byName).toHaveAccessibleName(
+    "Sort by Employer, currently ascending",
+  );
+  await byName.click();
+  await expect(byName).toHaveAccessibleName(
+    "Sort by Employer, currently descending",
+  );
+  const names = await page
+    .locator("main .data-row .font-semibold")
+    .allTextContents();
+  expect(names).toEqual(
+    [...names].sort((a, b) =>
+      b.localeCompare(a, "en", { sensitivity: "base" }),
+    ),
+  );
 });

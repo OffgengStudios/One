@@ -23,6 +23,7 @@ import { announceRecord } from "@/lib/route";
 import { all, api, ApiError, downloadGet, Me, time } from "@/lib/api";
 import { rememberRecent } from "@/lib/recent";
 import { NextStep, RecordFacts } from "./ui/record-header";
+import { SortHeader, SortSelect } from "./ui/sort-header";
 import {
   contactFields,
   DemandPage,
@@ -612,6 +613,7 @@ function RecordList({
   const [sector, setSector] = useState("");
   const [location, setLocation] = useState("");
   const [priority, setPriority] = useState("");
+  const [sort, setSort] = useState("");
   const current: ViewFilters = {
     q: search,
     status,
@@ -668,8 +670,15 @@ function RecordList({
     ...(sector ? { sector } : {}),
     ...(location ? { location } : {}),
     ...(priority ? { priority } : {}),
+    ...(sort ? { sort } : {}),
   });
   if (!status) params.delete("status");
+  function sortBy(value: string) {
+    setCursor(null);
+    setPrevious([]);
+    setSort(value);
+  }
+  const sortColumns = kind === "employers" ? EMPLOYER_SORT : VACANCY_SORT;
   const path = pathFor(kind) + "?" + params;
   const query = useQuery({
     queryKey: ["demand", "list", path],
@@ -878,36 +887,20 @@ function RecordList({
       )}
       <div className="border-t border-border">
         {query.data && query.data.items.length > 0 && (
-          <div
-            aria-hidden="true"
-            className={
-              (kind === "employers" ? EMPLOYER_COLUMNS : VACANCY_COLUMNS) +
-              " hidden border-b border-border py-2 text-xs font-medium text-muted lg:grid"
-            }
-          >
-            {(kind === "employers"
-              ? [
-                  "Employer",
-                  "Partnership",
-                  "Owner",
-                  "Sector",
-                  "Open vacancies",
-                  "Last contact",
-                  "Updated",
-                ]
-              : [
-                  "Vacancy",
-                  "Status",
-                  "Priority",
-                  "Positions",
-                  "Deadline",
-                  "Demand owner",
-                  "Updated",
-                ]
-            ).map((heading) => (
-              <span key={heading}>{heading}</span>
-            ))}
-          </div>
+          <>
+            <div className="py-2 lg:hidden">
+              <SortSelect columns={sortColumns} sort={sort} onSort={sortBy} />
+            </div>
+            <SortHeader
+              columns={sortColumns}
+              sort={sort}
+              onSort={sortBy}
+              className={
+                (kind === "employers" ? EMPLOYER_COLUMNS : VACANCY_COLUMNS) +
+                " pt-2"
+              }
+            />
+          </>
         )}
         {query.data?.items.map((row) => (
           <button
@@ -2087,3 +2080,22 @@ function statusTone(value: unknown): Tone {
     return "neutral";
   return "info";
 }
+
+const EMPLOYER_SORT = [
+  { label: "Employer", key: "name" },
+  { label: "Partnership" },
+  { label: "Owner" },
+  { label: "Sector", key: "sector" },
+  { label: "Open vacancies" },
+  { label: "Last contact" },
+  { label: "Updated", key: "updated" },
+];
+const VACANCY_SORT = [
+  { label: "Vacancy", key: "title" },
+  { label: "Status", key: "status" },
+  { label: "Priority" },
+  { label: "Positions" },
+  { label: "Deadline", key: "deadline" },
+  { label: "Demand owner" },
+  { label: "Updated", key: "updated" },
+];

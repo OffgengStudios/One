@@ -44,7 +44,13 @@ from app.modules.demand.schemas import (
 )
 from app.modules.iam.dependencies import Current, Database, Principal, require
 from app.modules.iam.models import User, now
-from app.modules.iam.service import audit, page_query, permissions_for
+from app.modules.iam.service import (
+    audit,
+    page_query,
+    permissions_for,
+    sort_order,
+    sorted_page,
+)
 
 router = APIRouter(tags=["demand"])
 OrgRead = Annotated[Principal, Depends(require("organization:view"))]
@@ -77,6 +83,7 @@ JobDescriptionDownload = Annotated[
 Workspace = Annotated[Principal, Depends(require("workspace_demand:view"))]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Search = Annotated[str, Query(max_length=200)]
+Sort = Annotated[str | None, Query(pattern=r"^-?[a-z_]{1,30}$")]
 
 
 def _private_download(
@@ -149,7 +156,17 @@ def organizations(
     location: Search = "",
     limit: Limit = 25,
     cursor: str | None = None,
+    sort: Sort = None,
 ) -> dict[str, Any]:
+    order = sort_order(
+        sort,
+        {
+            "name": Organization.normalized_name,
+            "sector": Organization.sector_code,
+            "updated": Organization.updated_at,
+        },
+        Organization,
+    )
     query = select(Organization).where(
         Organization.archived_at.is_not(None) if archived else Organization.archived_at.is_(None)
     )
@@ -176,7 +193,11 @@ def organizations(
         )
     if owner_id:
         query = query.where(Organization.relationship_owner_id == owner_id)
-    page = page_query(query, Organization, db, limit, cursor)
+    page = (
+        sorted_page(query, db, limit, cursor, order)
+        if order
+        else page_query(query, Organization, db, limit, cursor)
+    )
     items = [s.organization_view(db, row) for row in page["rows"]]
     ids = [row.id for row in page["rows"]]
     # List columns: open vacancies and last contact, each only for staff who
@@ -550,7 +571,18 @@ def vacancies(
     location: Search = "",
     limit: Limit = 25,
     cursor: str | None = None,
+    sort: Sort = None,
 ) -> dict[str, Any]:
+    order = sort_order(
+        sort,
+        {
+            "title": Vacancy.title,
+            "status": Vacancy.status,
+            "deadline": Vacancy.deadline,
+            "updated": Vacancy.updated_at,
+        },
+        Vacancy,
+    )
     query = select(Vacancy).where(Vacancy.archived_at.is_(None))
     if location:
         place = "%" + location.strip().replace("%", "\\%").replace("_", "\\_") + "%"
@@ -573,7 +605,11 @@ def vacancies(
         query = query.where(Vacancy.demand_owner_id == owner_id)
     if open_only:
         query = query.where(Vacancy.status.in_(s.OPEN_STATES))
-    page = page_query(query, Vacancy, db, limit, cursor)
+    page = (
+        sorted_page(query, db, limit, cursor, order)
+        if order
+        else page_query(query, Vacancy, db, limit, cursor)
+    )
     return {
         "items": s.vacancy_views(db, page["rows"]),
         "next_cursor": page["next_cursor"],

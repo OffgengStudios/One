@@ -11,7 +11,7 @@ from app.modules.demand.schemas import Archive, Version
 from app.modules.demand.service import assignable, changed, get_record
 from app.modules.iam.dependencies import Database, Principal, require
 from app.modules.iam.models import AuditEvent, User, now
-from app.modules.iam.service import audit, page_query, permissions_for
+from app.modules.iam.service import audit, page_query, permissions_for, sort_order, sorted_page
 from app.modules.supply import files
 from app.modules.supply import schemas as data
 from app.modules.supply import service as s
@@ -65,7 +65,20 @@ def participants(
     skill: Annotated[str, Query(max_length=200)] = "",
     limit: Limit = 25,
     cursor: str | None = None,
+    sort: Annotated[str | None, Query(pattern=r"^-?[a-z_]{1,30}$")] = None,
 ) -> dict[str, Any]:
+    order = sort_order(
+        sort,
+        {
+            "name": Person.normalized_name,
+            "community": Person.community,
+            "onboarding": Participant.onboarding_status,
+            "readiness": Participant.readiness_status,
+            "next_action_due": Participant.next_action_due_at,
+            "updated": Participant.updated_at,
+        },
+        Participant,
+    )
     query = (
         select(Participant)
         .join(Person, Participant.person_id == Person.id)
@@ -111,7 +124,11 @@ def participants(
     ):
         if value is not None:
             query = query.where(column == value)
-    page = page_query(query, Participant, db, limit, cursor)
+    page = (
+        sorted_page(query, db, limit, cursor, order)
+        if order
+        else page_query(query, Participant, db, limit, cursor)
+    )
     return {
         "items": s.participant_views(db, page["rows"]),
         "next_cursor": page["next_cursor"],

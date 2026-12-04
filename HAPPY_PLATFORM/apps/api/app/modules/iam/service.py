@@ -275,6 +275,48 @@ def revoke_all(db: Session, user: User) -> None:
     )
 
 
+SORT_CURSOR_PREFIX = "offset:"
+
+
+def sort_order(sort: str | None, columns: dict[str, Any], model: Any) -> list[Any] | None:
+    """Turn `name` / `-name` into an ORDER BY for an allowed column, or None
+    for the default id paging. Missing values sort last either way, and id
+    breaks ties so pages never overlap."""
+    if not sort:
+        return None
+    key = sort.removeprefix("-")
+    if key not in columns:
+        raise ApiError(422, "INVALID_SORT", "That list cannot be sorted by this column.")
+    column = columns[key]
+    primary = column.desc().nulls_last() if sort.startswith("-") else column.asc().nulls_last()
+    return [primary, model.id]
+
+
+def sorted_page(
+    query: Any, db: Session, limit: int, cursor: str | None, order: list[Any]
+) -> dict[str, Any]:
+    """Page a sorted list. The cursor is an opaque position in the sorted
+    result, so the order stays stable while staff page through it."""
+    offset = 0
+    if cursor:
+        try:
+            text = base64.urlsafe_b64decode(cursor.encode()).decode()
+            if not text.startswith(SORT_CURSOR_PREFIX):
+                raise ValueError(text)
+            offset = int(text.removeprefix(SORT_CURSOR_PREFIX))
+            if offset < 0:
+                raise ValueError(text)
+        except (ValueError, binascii.Error, UnicodeDecodeError):
+            raise ApiError(422, "INVALID_CURSOR", "The pagination cursor is invalid.") from None
+    rows = list(db.scalars(query.order_by(*order).offset(offset).limit(limit + 1)).unique().all())
+    more = len(rows) > limit
+    rows = rows[:limit]
+    following = base64.urlsafe_b64encode(
+        (SORT_CURSOR_PREFIX + str(offset + limit)).encode()
+    ).decode()
+    return {"rows": rows, "next_cursor": following if more else None}
+
+
 def page_query(
     query: Any, model: Any, db: Session, limit: int, cursor: str | None
 ) -> dict[str, Any]:
