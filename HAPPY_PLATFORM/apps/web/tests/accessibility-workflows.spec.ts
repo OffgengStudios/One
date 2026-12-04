@@ -129,6 +129,9 @@ test("follow-through, follow-up templates and retention are accessible", async (
   await expect(
     page.getByRole("region", { name: "Overdue", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Early warning", exact: true }),
+  ).toBeVisible();
   await expectAccessible(page);
 
   // Templates: create an inactive one, so no other test gets follow-ups from it.

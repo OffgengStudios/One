@@ -149,6 +149,26 @@ The programme sets one up under M&E, Follow-ups, Follow-up templates:
   This is not KPI-MERL-002, which stays unavailable until the programme approves
   its cadence and denominator.
 
+**Early warning.** The top of Placements, Follow-through lists placements in their
+first 30 days that give a reason for a supportive check-in call. Each badge states
+the fact behind it:
+
+- no one has reached the participant for 10 days, or since they started;
+- the last follow-up call was not reached or was declined;
+- first pay is overdue or delayed;
+- the employer said they left, or said they haven't been paid yet while first
+  pay is late;
+- the latest outcome says not working, job satisfaction of 2/5 or lower, a
+  challenge, or a request for support.
+
+It uses rules only, with no scoring or AI, and it never changes a placement.
+Staff see only the signals their permissions allow. "Schedule check-in" adds a
+CHECK_IN follow-up for today; recording it as reached clears the contact signal.
+The 30- and 10-day numbers are in `apps/api/app/modules/placement/early_warning.py`;
+change them there if the programme sets different ones. A commute signal is not
+included, because placement locations are free text and can't be compared
+reliably with a participant's home district.
+
 **Employer confirmation of first pay.** On a placement waiting for first income,
 "Create employer link" makes a one-time link (`/attest/<token>` on the staff app)
 that expires after 30 days. Send it to the employer however you normally reach them.

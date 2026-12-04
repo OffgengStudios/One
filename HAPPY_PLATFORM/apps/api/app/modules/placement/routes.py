@@ -113,6 +113,22 @@ def follow_through(
     }
 
 
+@router.get("/placements/early-warning")
+def early_warning(db: Database, actor: Read, mine: bool = False) -> dict[str, Any]:
+    """Placements in their first weeks that show a reason for a check-in call."""
+    from app.modules.placement import early_warning as rules
+    from app.modules.supply.ages import programme_today
+
+    today = programme_today()
+    return {
+        "as_of": today.isoformat(),
+        "window_days": rules.WINDOW_DAYS,
+        "no_contact_days": rules.NO_CONTACT_DAYS,
+        "check_in_type": rules.CHECK_IN_TYPE,
+        "items": rules.items(db, actor.permissions, actor.user.id, today=today, mine=mine),
+    }
+
+
 @router.get("/placements/{identifier}")
 def detail(identifier: UUID, db: Database, actor: Read) -> dict[str, Any]:
     return s.placement_view(db, get_record(db, Placement, identifier), actor.permissions)
