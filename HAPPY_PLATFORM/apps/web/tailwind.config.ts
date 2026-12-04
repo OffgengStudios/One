@@ -28,6 +28,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["Arial", "sans-serif"],
+        heading: ["Montserrat", "Arial", "sans-serif"],
       },
     },
   },

@@ -18,6 +18,17 @@ test("HAPPY uses the prototype's recruitment-blue accents and typography", async
     .locator("body")
     .evaluate((element) => getComputedStyle(element).fontFamily);
   expect(font).toContain("Arial");
+  // Headings use self-hosted Montserrat; it must actually load.
+  const heading = await page
+    .getByRole("heading", { level: 1, name: "HAPPY", exact: true })
+    .evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(heading).toContain("Montserrat");
+  expect(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('700 16px "Montserrat"');
+    }),
+  ).toBe(true);
   await page.screenshot({
     path: info.outputPath("blue-sign-in.png"),
     fullPage: true,

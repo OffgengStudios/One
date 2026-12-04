@@ -87,7 +87,10 @@ See [integration readiness](27-INTEGRATION-READINESS.md).
 
 - official HAPPY/Jobberman logo assets
 - final visual acceptance of the implemented blue recruitment theme
-- official font licensing/assets (Arial matches the prototype fallback now)
+- official font licensing/assets. On 04 Dec 2026 the user chose Montserrat
+  for headings and Arial for body text. Montserrat is self-hosted from the
+  `@fontsource/montserrat` package (SIL Open Font License). Swap it if the
+  programme or Agri-Impact has an official brand font.
 
 Theme direction resolved by the user on 07 Oct 2026: adapt Jobberman blue-accent
 recruitment styling and add Apple-like fluid UI animation. The implementation

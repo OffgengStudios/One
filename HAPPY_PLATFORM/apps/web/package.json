@@ -11,6 +11,7 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "@fontsource/montserrat": "5.2.8",
     "@happy/config": "workspace:*",
     "@tanstack/react-query": "^5.59.16",
     "clsx": "^2.1.1",
