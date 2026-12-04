@@ -487,3 +487,12 @@ at sign-out, because labels can be participant names on a shared computer.
 **Notifications.** A bell in the header shows the unread count. Its list opens
 the record each notice is about (a placement, participant, employer, vacancy
 or campaign; follow-up reminders open Follow-ups) and marks the notice read.
+
+**Region and district.** Every form field named `*region_code`, `*_region`,
+`*district_code` or `*_district` is a dropdown of Ghana's 16 regions and 261
+districts (`/api/v1/reference/locations`, migration 0046). The district list
+follows the chosen region, and changing the region clears a district from
+another region. Values are the official names ("Greater Accra", "Accra
+Metropolitan"), so searches and reports read naturally. A stored value outside
+the list stays selectable and is marked "not in the official list". Labels say
+"Region" and "District" everywhere; the API field names are unchanged.

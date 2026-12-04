@@ -258,3 +258,5 @@ class ReferenceData(Base):
     group_code: Mapped[str] = mapped_column(String(40), primary_key=True)
     code: Mapped[str] = mapped_column(String(60), primary_key=True)
     label: Mapped[str] = mapped_column(String(100))
+    # Districts point at their region; other groups leave it empty.
+    parent_code: Mapped[str | None] = mapped_column(String(60))

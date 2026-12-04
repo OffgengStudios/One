@@ -4,6 +4,13 @@ import { FormEvent, useState } from "react";
 import { LoaderCircle, RefreshCw, Save } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Field } from "@/lib/demand";
+import {
+  isDistrictField,
+  isRegionField,
+  locationField,
+  regionKeyFor,
+  useLocations,
+} from "@/lib/locations";
 import { PasswordInput } from "./password-input";
 import { Dialog } from "./dialog";
 import { useDraftSave } from "@/lib/use-draft-save";
@@ -58,6 +65,11 @@ export function DemandForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
+  const needsLocations = editor.fields.some(
+    (field) => isRegionField(field.key) || isDistrictField(field.key),
+  );
+  const locations = useLocations();
+  const places = needsLocations ? locations.data : undefined;
   function body() {
     const result: Record<string, unknown> = { ...editor.extra };
     for (const field of editor.fields) {
@@ -144,6 +156,7 @@ export function DemandForm({
         {editor.autosave && <DraftStatus {...draft} />}
         <div className="grid gap-4 sm:grid-cols-2">
           {editor.fields
+            .map((field) => locationField(field, values, places))
             .filter(
               (field) =>
                 !field.showWhen ||
@@ -190,16 +203,36 @@ export function DemandForm({
                       <select
                         className="field"
                         required={field.required}
-                        disabled={busy}
+                        disabled={
+                          busy || ("disabled" in field && !!field.disabled)
+                        }
                         value={String(values[field.key] ?? "")}
-                        onChange={(event) =>
-                          setValues({
+                        onChange={(event) => {
+                          const next = {
                             ...values,
                             [field.key]: event.target.value,
-                          })
-                        }
+                          };
+                          // A new region clears a district from another region.
+                          if (isRegionField(field.key) && places)
+                            for (const other of editor.fields)
+                              if (
+                                isDistrictField(other.key) &&
+                                regionKeyFor(other.key) === field.key &&
+                                !(
+                                  places.districts[event.target.value] ?? []
+                                ).some((item) => item.value === next[other.key])
+                              )
+                                next[other.key] = "";
+                          setValues(next);
+                        }}
                       >
-                        <option value="">Not assigned</option>
+                        <option value="">
+                          {"placeholder" in field && field.placeholder
+                            ? field.placeholder
+                            : isRegionField(field.key) && places
+                              ? "Choose a region"
+                              : "Not assigned"}
+                        </option>
                         {field.options?.map((option) => (
                           <option key={option.value} value={option.value}>
                             {option.label}

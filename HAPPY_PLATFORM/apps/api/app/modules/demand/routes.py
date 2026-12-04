@@ -972,10 +972,34 @@ def requirement_options(db: Database, actor: VacRead) -> dict[str, list[str]]:
 def reference_data(db: Database, actor: VacRead) -> dict[str, Any]:
     result: dict[str, list[dict[str, str]]] = {}
     for row in db.scalars(
-        select(ReferenceData).order_by(ReferenceData.group_code, ReferenceData.code)
+        select(ReferenceData)
+        .where(ReferenceData.group_code.not_in(LOCATION_GROUPS))
+        .order_by(ReferenceData.group_code, ReferenceData.code)
     ):
         result.setdefault(row.group_code, []).append({"value": row.code, "label": row.label})
     return result
+
+
+LOCATION_GROUPS = ("region", "district")
+
+
+@router.get("/reference/locations")
+def locations(db: Database, actor: Current) -> dict[str, Any]:
+    """Ghana's regions and their districts for every location field. Any
+    signed-in staff member may read them; they are public geography."""
+    regions: list[dict[str, str]] = []
+    districts: dict[str, list[dict[str, str]]] = {}
+    for row in db.scalars(
+        select(ReferenceData)
+        .where(ReferenceData.group_code.in_(LOCATION_GROUPS))
+        .order_by(ReferenceData.label)
+    ):
+        option = {"value": row.code, "label": row.label}
+        if row.group_code == "region":
+            regions.append(option)
+        elif row.parent_code:
+            districts.setdefault(row.parent_code, []).append(option)
+    return {"regions": regions, "districts": districts}
 
 
 def dashboard_access(actor: Principal) -> None:
