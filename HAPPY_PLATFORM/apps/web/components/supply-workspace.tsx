@@ -20,10 +20,11 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { fieldLabel, plain, words } from "@/lib/format";
+import { day, fieldLabel, plain, words } from "@/lib/format";
 import { NextStep, RecordFacts } from "./ui/record-header";
 import { StatusBadge } from "./ui/status-badge";
 import { all, api, ApiError, Me, time } from "@/lib/api";
+import { rememberRecent } from "@/lib/recent";
 import { Field } from "@/lib/demand";
 import {
   basicFields,
@@ -244,6 +245,7 @@ export function SupplyWorkspace({
           onOpen={setIdentifier}
           canCreate={can("participant:create")}
           onCreate={() => setCreatePending(true)}
+          owners={ownerField.options ?? []}
         />
       )}
       {editor && (
@@ -276,12 +278,14 @@ function ParticipantList({
   onOpen,
   canCreate,
   onCreate,
+  owners = [],
 }: {
   filters: Record<string, string>;
   onFilters: (filters: Record<string, string>) => void;
   onOpen: (id: string) => void;
   canCreate: boolean;
   onCreate: () => void;
+  owners?: { value: string; label: string }[];
 }) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const cursor = cursors[cursors.length - 1];
@@ -453,21 +457,52 @@ function ParticipantList({
         )}
       </div>
       <Feedback pending={query.isPending} error={query.error} />
+      {query.data && query.data.items.length > 0 && (
+        <>
+          <p className="mb-2 text-xs text-muted" role="status">
+            {query.data.items.length}
+            {query.data.next_cursor ? "+" : ""}{" "}
+            {query.data.items.length === 1 ? "participant" : "participants"}
+            {cursors.length > 1 ? ` (page ${cursors.length})` : ""}
+          </p>
+          <div
+            aria-hidden="true"
+            className={
+              PARTICIPANT_COLUMNS +
+              " hidden border-b border-border pb-2 text-xs font-medium text-muted lg:grid"
+            }
+          >
+            <span>Participant</span>
+            <span>Community</span>
+            <span>Onboarding</span>
+            <span>Readiness</span>
+            <span>Owner</span>
+            <span>Next action</span>
+            <span>Updated</span>
+          </div>
+        </>
+      )}
       {query.data?.items.map((row) => (
         <button
           key={row.id}
-          className="data-row w-full text-left"
+          className={
+            "data-row w-full items-center text-left hover:bg-primary-subtle/40 " +
+            PARTICIPANT_COLUMNS
+          }
           onClick={() => onOpen(row.id)}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="break-words text-sm font-medium">{row.full_name}</p>
-              <p className="mt-1 text-xs text-muted">{row.participant_code}</p>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0" />
-          </div>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span>{String(row.community)}</span>
+          <span className="min-w-0">
+            <span className="block break-words text-sm font-medium">
+              {row.full_name}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted">
+              {row.participant_code}
+            </span>
+          </span>
+          <span className="text-xs text-muted lg:text-sm lg:text-foreground">
+            {plain(row.community)}
+          </span>
+          <span>
             <StatusBadge
               tone={
                 row.onboarding_status === "COMPLETE" ? "success" : "neutral"
@@ -475,6 +510,8 @@ function ParticipantList({
             >
               {plain(row.onboarding_status)}
             </StatusBadge>
+          </span>
+          <span>
             <StatusBadge
               tone={
                 row.readiness_status === "JOB_READY"
@@ -486,7 +523,24 @@ function ParticipantList({
             >
               {plain(row.readiness_status)}
             </StatusBadge>
-          </p>
+          </span>
+          <span className="text-xs lg:text-sm">
+            <span className="text-muted lg:hidden">Owner: </span>
+            {owners.find((option) => option.value === row.assigned_user_id)
+              ?.label ?? (row.assigned_user_id ? "Assigned" : "Unassigned")}
+          </span>
+          <span className="min-w-0 break-words text-xs lg:text-sm">
+            <span className="text-muted lg:hidden">Next: </span>
+            {row.next_action ? String(row.next_action) : "None set"}
+            {row.next_action_due_at ? (
+              <span className="block text-xs text-muted">
+                Due {time(String(row.next_action_due_at))}
+              </span>
+            ) : null}
+          </span>
+          <span className="text-xs text-muted">
+            {day(String(row.updated_at ?? "").slice(0, 10) || null)}
+          </span>
         </button>
       ))}
       {query.data?.items.length === 0 && (
@@ -751,6 +805,16 @@ function ParticipantDetail({
     enabled: ["Consent", "Documents", "Activity"].includes(tab),
   });
   const row = query.data;
+  useEffect(() => {
+    if (row)
+      rememberRecent(user.id, {
+        entity_type: "PARTICIPANT",
+        id: row.id,
+        code: row.participant_code,
+        label: row.full_name,
+        context: typeof row.community === "string" ? row.community : null,
+      });
+  }, [row, user.id]);
   const editable = can("participant:edit") && !row?.archived_at;
   const onboardingTabs = [
     "Basic",
@@ -1869,3 +1933,7 @@ function ParticipantNextStep({
     return <NextStep tone="ready" title="Ready to submit to employers" />;
   return null;
 }
+
+/** Column grid for the participant list on wide screens; stacked on phones. */
+const PARTICIPANT_COLUMNS =
+  "grid gap-2 lg:grid-cols-[minmax(12rem,2fr)_1fr_1fr_1fr_1fr_minmax(10rem,1.5fr)_6rem] lg:gap-4";

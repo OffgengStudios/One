@@ -44,6 +44,8 @@ import { DemandWorkspace } from "./demand-workspace";
 import { SupplyWorkspace } from "./supply-workspace";
 import { AccountNavigation } from "./account-navigation";
 import { ProfileMenu } from "./profile-menu";
+import { NotificationBell } from "./notification-bell";
+import { clearRecent } from "@/lib/recent";
 import { PasswordInput } from "./password-input";
 import { GlobalSearch } from "./global-search";
 import {
@@ -346,6 +348,7 @@ function Experience() {
   }, [record]);
   useEffect(() => {
     const expired = () => {
+      clearRecent();
       void client.invalidateQueries({ queryKey: ["me"] });
     };
     window.addEventListener("happy:auth-expired", expired);
@@ -565,6 +568,7 @@ function Experience() {
   async function logout() {
     try {
       await api("/auth/logout", "POST");
+      clearRecent();
       setRecord(null);
       setCreate(null);
       client.removeQueries();
@@ -606,6 +610,7 @@ function Experience() {
               setError("");
             }}
           />
+          <NotificationBell user={user} />
           <ProfileMenu
             user={user}
             workspace={selected?.name ?? "No assigned workspace"}

@@ -52,6 +52,21 @@ test("screens and records have their own addresses for refresh, Back and shared 
   await page.goForward();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 
+  // The record is listed under "Recently opened" in search.
+  await page.getByRole("button", { name: "Global search", exact: true }).click();
+  const search = page.getByRole("dialog", { name: "Search", exact: true });
+  await expect(
+    search
+      .getByRole("region", { name: "Recently opened", exact: true })
+      .getByRole("button", { name: new RegExp(name) }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // The header shows notifications with an unread count in its name.
+  await expect(
+    page.getByRole("button", { name: /^Notifications, / }),
+  ).toBeVisible();
+
   // A shared link opens the same record after sign-in in a fresh browser.
   const colleague = await browser.newContext();
   const other = await colleague.newPage();

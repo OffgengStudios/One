@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from "react";
 import { announceRecord } from "@/lib/route";
 import { all, api, ApiError, downloadGet, Me, time } from "@/lib/api";
+import { rememberRecent } from "@/lib/recent";
 import { NextStep, RecordFacts } from "./ui/record-header";
 import {
   contactFields,
@@ -37,7 +38,7 @@ import {
 } from "@/lib/demand";
 import { DemandForm, Editor } from "./demand-form";
 import { SavedViews, ViewFilters } from "./saved-views";
-import { StatusBadge, toneText } from "./ui/status-badge";
+import { StatusBadge, Tone, toneText } from "./ui/status-badge";
 import {
   InteractionTimeline,
   LogInteraction,
@@ -365,6 +366,7 @@ export function DemandWorkspace({
           onVacancyCreate={() => createVacancy()}
           onCreate={() => setEditor(employerEditor(employer, user))}
           blocked={referencesUnavailable}
+          owners={owners.data?.items ?? []}
         />
       )}
       {editor && (
@@ -584,6 +586,7 @@ function RecordList({
   onCreate,
   onVacancyCreate,
   blocked,
+  owners = [],
 }: {
   kind: Kind;
   user: Me;
@@ -592,7 +595,13 @@ function RecordList({
   onCreate: () => void;
   onVacancyCreate: () => void;
   blocked: boolean;
+  owners?: Owner[];
 }) {
+  const ownerOf = (id: unknown) =>
+    id
+      ? (owners.find((owner) => owner.id === String(id))?.full_name ??
+        "Assigned")
+      : "Unassigned";
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(initialFilters.status ?? "");
   const [cursor, setCursor] = useState<string | null>(null);
@@ -860,11 +869,53 @@ function RecordList({
           )}
         </div>
       )}
+      {query.data && query.data.items.length > 0 && (
+        <p className="mb-2 text-xs text-muted" role="status">
+          {query.data.items.length}
+          {query.data.next_cursor ? "+" : ""} {title.toLowerCase()}
+          {previous.length ? ` (page ${previous.length + 1})` : ""}
+        </p>
+      )}
       <div className="border-t border-border">
+        {query.data && query.data.items.length > 0 && (
+          <div
+            aria-hidden="true"
+            className={
+              (kind === "employers" ? EMPLOYER_COLUMNS : VACANCY_COLUMNS) +
+              " hidden border-b border-border py-2 text-xs font-medium text-muted lg:grid"
+            }
+          >
+            {(kind === "employers"
+              ? [
+                  "Employer",
+                  "Partnership",
+                  "Owner",
+                  "Sector",
+                  "Open vacancies",
+                  "Last contact",
+                  "Updated",
+                ]
+              : [
+                  "Vacancy",
+                  "Status",
+                  "Priority",
+                  "Positions",
+                  "Deadline",
+                  "Demand owner",
+                  "Updated",
+                ]
+            ).map((heading) => (
+              <span key={heading}>{heading}</span>
+            ))}
+          </div>
+        )}
         {query.data?.items.map((row) => (
           <button
             key={row.id}
-            className="data-row flex w-full items-start justify-between gap-4 text-left hover:bg-white"
+            className={
+              "data-row w-full items-center text-left hover:bg-white " +
+              (kind === "employers" ? EMPLOYER_COLUMNS : VACANCY_COLUMNS)
+            }
             onClick={() => onOpen(kind, row.id)}
           >
             <span className="min-w-0">
@@ -876,23 +927,63 @@ function RecordList({
                   ? display(row.organization_code)
                   : display(row.vacancy_code) + " | " + row.organization_name}
               </span>
-              {row.headcount && (
-                <span className="mt-2 block text-xs text-muted">
-                  {row.headcount.outstanding} outstanding /{" "}
-                  {row.headcount.required} required
-                </span>
-              )}
             </span>
-            <span className="flex shrink-0 flex-col items-end gap-2">
-              <span className="rounded border border-border bg-white px-2 py-1 text-xs capitalize">
+            <span>
+              <StatusBadge
+                tone={row.archived_at ? "neutral" : statusTone(row.status)}
+              >
                 {row.archived_at ? "Archived" : label(row.status)}
-              </span>
-              {kind === "vacancies" && (
-                <span className="text-xs capitalize text-muted">
+              </StatusBadge>
+            </span>
+            {kind === "employers" ? (
+              <>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Owner: </span>
+                  {ownerOf(row.relationship_owner_id)}
+                </span>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Sector: </span>
+                  {display(row.sector_code)}
+                </span>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Open vacancies: </span>
+                  {row.open_vacancies === undefined
+                    ? "—"
+                    : String(row.open_vacancies)}
+                </span>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Last contact: </span>
+                  {row.last_contact_at === undefined
+                    ? "—"
+                    : row.last_contact_at
+                      ? display(String(row.last_contact_at).slice(0, 10))
+                      : "Never"}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Priority: </span>
                   {label(row.priority)}
                 </span>
-              )}
-              <ChevronRight className="h-4 w-4 text-muted" />
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Positions: </span>
+                  {row.headcount
+                    ? `${row.headcount.outstanding} of ${row.headcount.required} open`
+                    : "—"}
+                </span>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Deadline: </span>
+                  {display(row.deadline)}
+                </span>
+                <span className="text-xs lg:text-sm">
+                  <span className="text-muted lg:hidden">Demand owner: </span>
+                  {ownerOf(row.demand_owner_id)}
+                </span>
+              </>
+            )}
+            <span className="text-xs text-muted">
+              {display(String(row.updated_at ?? "").slice(0, 10) || null)}
             </span>
           </button>
         ))}
@@ -975,6 +1066,16 @@ function RecordDetail({
     queryFn: () => api<DemandRecord>(path),
   });
   const row = query.data;
+  useEffect(() => {
+    if (row)
+      rememberRecent(user.id, {
+        entity_type: kind === "employers" ? "ORGANIZATION" : "VACANCY",
+        id: row.id,
+        code: display(row.organization_code ?? row.vacancy_code),
+        label: String(row.name ?? row.title ?? ""),
+        context: kind === "vacancies" ? (row.organization_name ?? null) : null,
+      });
+  }, [row, kind, user.id]);
   const can = (permission: string) => user.permissions.includes(permission);
   const editable =
     can(kind === "employers" ? "organization:edit" : "vacancy:edit") &&
@@ -1970,4 +2071,19 @@ function VacancyNextStep({ row }: { row: DemandRecord }) {
       </NextStep>
     );
   return <NextStep tone="ready" title="All positions filled" />;
+}
+
+const EMPLOYER_COLUMNS =
+  "grid gap-2 lg:grid-cols-[minmax(12rem,2fr)_1fr_1fr_1fr_7rem_7rem_6rem] lg:gap-4";
+const VACANCY_COLUMNS =
+  "grid gap-2 lg:grid-cols-[minmax(12rem,2fr)_1fr_6rem_7rem_7rem_1fr_6rem] lg:gap-4";
+
+function statusTone(value: unknown): Tone {
+  const status = String(value ?? "");
+  if (["ACTIVE", "MOU_SIGNED", "FILLED"].includes(status)) return "success";
+  if (["MOU_PENDING", "PENDING_CONFIRMATION", "INTERESTED"].includes(status))
+    return "warning";
+  if (["DECLINED", "CANCELLED", "INACTIVE", "CLOSED"].includes(status))
+    return "neutral";
+  return "info";
 }

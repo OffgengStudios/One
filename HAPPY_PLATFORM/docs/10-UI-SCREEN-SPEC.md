@@ -467,3 +467,21 @@ it, saying what is missing or what to do next. It reads only what the record
 already says. It never changes the record, and confirming start, income or
 onboarding stays a staff action. A participant marked complete whose required
 items are now missing gets a warning instead of a silent contradiction.
+
+**Lists.** On wide screens, the participant, employer and vacancy lists show
+columns. Participants: community, onboarding, readiness, owner, next action and
+last update. Employers: partnership, owner, sector, open vacancies, last contact
+and last update. Vacancies: status, priority, open positions, deadline, demand
+owner and last update. On phones each row stacks with short labels. Open
+vacancies appear only for staff who can see vacancies, and last contact only
+for staff who can see the interaction log. Lists show how many records are on
+the page. They are not sortable yet, because the API pages with cursors and
+sorting one page would mislead.
+
+**Recently opened.** Search shows the last eight records opened when its box
+is empty. They are kept in this browser tab only (`sessionStorage`) and cleared
+at sign-out, because labels can be participant names on a shared computer.
+
+**Notifications.** A bell in the header shows the unread count. Its list opens
+the record each notice is about (a placement, participant, employer, vacancy
+or campaign; follow-up reminders open Follow-ups) and marks the notice read.

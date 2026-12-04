@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, Me } from "@/lib/api";
+import { readRecent } from "@/lib/recent";
 import {
   searchGroups,
   SearchEntity,
@@ -58,6 +59,7 @@ export function GlobalSearch({
       </button>
       {open && (
         <SearchDialog
+          userId={user.id}
           onClose={() => setOpen(false)}
           onOpen={(item) => {
             restore.current = false;
@@ -71,12 +73,15 @@ export function GlobalSearch({
 }
 
 function SearchDialog({
+  userId,
   onClose,
   onOpen,
 }: {
+  userId: string;
   onClose: () => void;
   onOpen: (item: SearchItem) => void;
 }) {
+  const [recent] = useState(() => readRecent(userId));
   const input = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const [query, setQuery] = useState("");
@@ -218,6 +223,38 @@ function SearchDialog({
             </button>
           </div>
         )}
+        {text.length < 2 && recent.length > 0 && (
+          <section
+            aria-label="Recently opened"
+            className="mt-5 border-t border-border pt-4"
+          >
+            <h4 className="mb-2 text-sm font-semibold">Recently opened</h4>
+            <ul>
+              {recent.map((item) => (
+                <li key={item.entity_type + item.id}>
+                  <button
+                    className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-primary-subtle"
+                    onClick={() => onOpen(item)}
+                  >
+                    <span className="min-w-0">
+                      <span className="block break-words font-medium">
+                        {item.label}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {RECENT_KIND[item.entity_type]} · {item.code}
+                        {item.context ? ` · ${item.context}` : ""}
+                      </span>
+                    </span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {searchGroups
           .filter((group) => groups?.[group.type])
           .map((group) => {
@@ -301,3 +338,11 @@ function SearchDialog({
     </Dialog>
   );
 }
+
+const RECENT_KIND: Record<string, string> = {
+  PARTICIPANT: "Participant",
+  ORGANIZATION: "Employer",
+  VACANCY: "Vacancy",
+  PLACEMENT: "Placement",
+  CAMPAIGN: "Campaign",
+};

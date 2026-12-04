@@ -177,10 +177,36 @@ def organizations(
     if owner_id:
         query = query.where(Organization.relationship_owner_id == owner_id)
     page = page_query(query, Organization, db, limit, cursor)
-    return {
-        "items": [s.organization_view(db, row) for row in page["rows"]],
-        "next_cursor": page["next_cursor"],
-    }
+    items = [s.organization_view(db, row) for row in page["rows"]]
+    ids = [row.id for row in page["rows"]]
+    # List columns: open vacancies and last contact, each only for staff who
+    # may see vacancies or the interaction log.
+    if ids and "vacancy:view" in actor.permissions:
+        open_counts = dict(
+            db.execute(
+                select(Vacancy.organization_id, func.count())
+                .where(
+                    Vacancy.organization_id.in_(ids),
+                    Vacancy.status == "ACTIVE",
+                    Vacancy.archived_at.is_(None),
+                )
+                .group_by(Vacancy.organization_id)
+            ).all()
+        )
+        for item in items:
+            item["open_vacancies"] = open_counts.get(UUID(str(item["id"])), 0)
+    if ids and "partnership:view" in actor.permissions:
+        last_contact = dict(
+            db.execute(
+                select(Interaction.organization_id, func.max(Interaction.occurred_at))
+                .where(Interaction.organization_id.in_(ids), Interaction.archived_at.is_(None))
+                .group_by(Interaction.organization_id)
+            ).all()
+        )
+        for item in items:
+            contact = last_contact.get(UUID(str(item["id"])))
+            item["last_contact_at"] = contact.isoformat() if contact else None
+    return {"items": items, "next_cursor": page["next_cursor"]}
 
 
 @router.post("/organizations", status_code=201)

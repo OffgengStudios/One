@@ -5,6 +5,7 @@ import { Banknote, CalendarCheck, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { announceRecord, RECORD_VIEWS } from "@/lib/route";
 import { all, Me, time } from "@/lib/api";
+import { rememberRecent } from "@/lib/recent";
 import { Field } from "@/lib/demand";
 import { Candidate, label } from "@/lib/matching";
 import { Placement, placementFields } from "@/lib/placement";
@@ -66,6 +67,16 @@ export function PlacementWorkspace({
   });
   const rows = placements.data ?? [];
   const current = rows.find((row) => row.id === selected) ?? null;
+  useEffect(() => {
+    if (current)
+      rememberRecent(user.id, {
+        entity_type: "PLACEMENT",
+        id: current.id,
+        code: current.placement_code,
+        label: current.participant_name,
+        context: current.vacancy_title,
+      });
+  }, [current, user.id]);
   const canEdit = user.permissions.includes("placement:edit");
   const canConfirm = user.permissions.includes("placement:confirm");
   const open = (

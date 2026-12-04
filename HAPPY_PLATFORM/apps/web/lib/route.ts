@@ -67,3 +67,19 @@ export function isPlainClick(event: React.MouseEvent) {
     !event.altKey
   );
 }
+
+/** Open an in-app address as if the user followed a link: it joins the
+ * history, and the app shell shows it (the shell listens for popstate). */
+export function goTo(href: string) {
+  window.history.pushState(null, "", href);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+/** The in-app address for a record a notification or search result refers
+ * to, or null when there is no screen for it. */
+export function recordHref(entityType: string | null, id: string | null) {
+  if (!entityType) return null;
+  if (entityType === "FOLLOW_UP") return "/follow-ups";
+  const view = RECORD_HOME[entityType];
+  return view && id ? `/${view}/${id}` : null;
+}
