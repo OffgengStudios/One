@@ -58,3 +58,31 @@ test("Management can inspect KPI evidence and export bounded or prepared reports
     }),
   ).toBeVisible();
 });
+
+test("the monthly HAMIS DQA workbook downloads in the official format", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Email", { exact: true }).fill("admin@example.org");
+  await page.getByLabel("Password", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Workspace", exact: true })
+    .selectOption("MANAGEMENT");
+  await navigate(page, "Reports & Targets");
+  const panel = page.getByRole("region", {
+    name: "Monthly HAMIS DQA workbook",
+    exact: true,
+  });
+  await expect(panel).toBeVisible();
+  await panel.getByLabel("Month", { exact: true }).fill("2026-12");
+  const downloadPromise = page.waitForEvent("download");
+  await panel
+    .getByRole("button", { name: "Download DQA workbook", exact: true })
+    .click();
+  const workbook = await downloadPromise;
+  expect(workbook.suggestedFilename()).toBe("happy-dqa-2026-12.xlsx");
+  await expect(panel.getByRole("status")).toHaveText(
+    "DQA workbook for 2026-12 downloaded.",
+  );
+});

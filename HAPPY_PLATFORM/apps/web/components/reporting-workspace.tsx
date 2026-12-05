@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock3, Download, RefreshCw, Save, TrendingUp } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 import { api, download, downloadGet, Me } from "@/lib/api";
+import { DqaExport } from "./dqa-export";
 import {
   DrilldownRow,
   Kpi,
@@ -367,6 +368,11 @@ export function ReportingWorkspace({ view, user }: { view: string; user: Me }) {
           ))}
         </div>
       )}
+
+      {section === "reports" &&
+        user.permissions.includes("participant:view") && (
+          <DqaExport user={user} />
+        )}
 
       {section === "reports" &&
         user.permissions.includes("participant:view") && (

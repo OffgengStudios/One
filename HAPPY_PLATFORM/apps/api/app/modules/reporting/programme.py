@@ -541,18 +541,26 @@ def append_employment(
 def workbook(result: dict[str, Any]) -> bytes:
     """Inline-string OOXML: entered text cannot execute spreadsheet formulas."""
     output = io.BytesIO()
-    sheets = {name: [HEADERS[name], *rows] for name, rows in result["sheets"].items()}
+    headers = result.get("headers", HEADERS)
+    sheets = {name: [headers[name], *rows] for name, rows in result["sheets"].items()}
+    links = (
+        [
+            [
+                "Placement sheet row",
+                "Participant ID",
+                "Placement ID",
+                "Income currency",
+                "Hours period",
+            ],
+            *result["placement_links"],
+        ]
+        if result["placement_links"]
+        else []
+    )
     sheets["Report Notes"] = [
         ["Report notes"],
         *[[note] for note in result["notes"]],
-        [
-            "Placement sheet row",
-            "Participant ID",
-            "Placement ID",
-            "Income currency",
-            "Hours period",
-        ],
-        *result["placement_links"],
+        *links,
         ["Participant ID", "Data quality issue"],
         *[[issue["participant_code"], issue["issue"]] for issue in result["issues"]],
     ]

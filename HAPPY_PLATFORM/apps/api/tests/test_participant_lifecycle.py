@@ -13,7 +13,7 @@ from test_supply_integration import consent, create, login
 
 from app.core.config import settings
 from app.modules.merl.models import Outcome
-from app.modules.reporting import programme
+from app.modules.reporting import dqa, programme
 from app.modules.supply.ages import event_age
 from app.modules.supply.models import Participant, SensitiveProfile
 
@@ -167,6 +167,42 @@ def test_ids_baseline_events_outcomes_reports_and_permissions(lifecycle_db, monk
     with ZipFile(io.BytesIO(full.content)) as archive:
         assert b"SYNTHETIC-GHANA-001" in archive.read("xl/worksheets/sheet1.xml")
         assert b"SYNTHETIC-VOTER-001" in archive.read("xl/worksheets/sheet1.xml")
+    # The monthly HAMIS DQA v2 workbook, from the same records.
+    monkeypatch.setattr(settings, "programme_first_year", 2024)
+    sheet = dqa.build(db, date(2026, 12, 1), sensitive=True)
+    for name, rows in sheet["sheets"].items():
+        assert all(len(values) == len(dqa.HEADERS[name]) for values in rows)
+    code = db.get(Participant, UUID(row["id"])).participant_code
+    onboarding = next(r for r in sheet["sheets"][dqa.ONBOARDING] if r[0] == code)
+    assert onboarding[2] == "2026-01-02" and onboarding[3] == "Y3Q1"
+    assert onboarding[16] == "Individual" and onboarding[20] == "Female"
+    assert onboarding[23] == "Youth" and onboarding[29] == "Ghana Card"
+    assert onboarding[30] is None  # identity numbers need explicit inclusion
+    assert onboarding[37] == "No" and onboarding[39] == "None"
+    trainings = [r for r in sheet["sheets"][dqa.CAPACITY] if r[0] == code]
+    assert [r[2] for r in trainings] == ["Y3Q2", "Y3Q2"]
+    assert all(r[24] == "Complete" and r[27] == "Internal" for r in trainings)
+    employment = next(r for r in sheet["sheets"][dqa.EMPLOYMENT] if r[0] == code)
+    assert employment[2:4] == ["Y3Q3", "2026-07-01"]
+    assert employment[25] == "Synthetic business owner"
+    assert employment[26:] == ["1,201 - 1,500", "Self", "New"]
+    dqa_path = "/api/v1/reports/dqa/export?month=2026-12"
+    assert client.get("/api/v1/reports/dqa/export?month=2026-13").status_code == 422
+    assert client.get(dqa_path + "&include_sensitive=true").status_code == 422
+    plain = client.get(dqa_path)
+    assert plain.status_code == 200
+    assert "happy-dqa-2026-12.xlsx" in plain.headers["content-disposition"]
+    with ZipFile(io.BytesIO(plain.content)) as archive:
+        book = archive.read("xl/workbook.xml")
+        assert b"1. Participant Onboarding" in book and b"3. Employment" in book
+        first = archive.read("xl/worksheets/sheet1.xml")
+        assert b"Guarantor's  Name" in first.replace(b"&apos;", b"'")
+        assert b"SYNTHETIC-GHANA-001" not in first and b"Female" not in first
+    identified = client.get(
+        dqa_path + "&include_sensitive=true&privacy_acknowledged=true&include_identity_numbers=true"
+    )
+    with ZipFile(io.BytesIO(identified.content)) as archive:
+        assert b"SYNTHETIC-GHANA-001" in archive.read("xl/worksheets/sheet1.xml")
     limited, _ = login(db, "SUPPLY")
     assert limited.get(path + "/sensitive").status_code == 403
     limited_history = limited.get(path + "/capacity-building")

@@ -2,7 +2,7 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from starlette.responses import Response, StreamingResponse
@@ -15,7 +15,7 @@ from app.modules.iam.service import audit
 from app.modules.marketing.models import Campaign
 from app.modules.merl.models import DataQualityIssue, FollowUp
 from app.modules.placement.models import FirstIncomeVerification, Placement
-from app.modules.reporting import programme
+from app.modules.reporting import dqa, programme
 from app.modules.reporting import schemas as data
 from app.modules.reporting import service as s
 from app.modules.reporting.models import ReportExportJob, ReportTarget
@@ -189,6 +189,70 @@ def programme_export(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
             "Content-Disposition": 'attachment; filename="happy-programme.xlsx"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/reports/dqa/export")
+def dqa_export(
+    month: Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")],
+    db: Database,
+    actor: Export,
+    request: Request,
+    month_only: bool = False,
+    include_sensitive: bool = False,
+    privacy_acknowledged: bool = False,
+    include_identity_numbers: bool = False,
+) -> Response:
+    """The monthly HAMIS DQA workbook (v2), cumulative to the end of the month."""
+    if "participant:view" not in actor.permissions:
+        raise ApiError(403, "PERMISSION_DENIED", "Participant access is required.")
+    if (
+        include_sensitive
+        and not {"report:sensitive_export", "participant_sensitive:view"} <= actor.permissions
+    ):
+        raise ApiError(403, "PERMISSION_DENIED", "Sensitive DQA export is not permitted.")
+    if include_sensitive and not privacy_acknowledged:
+        raise ApiError(422, "PRIVACY_ACKNOWLEDGEMENT_REQUIRED", "Acknowledge the sensitive export.")
+    year, number = (int(part) for part in month.split("-"))
+    first = date(year, number, 1)
+    result = dqa.build(
+        db,
+        first,
+        sensitive=include_sensitive,
+        identity_numbers=include_identity_numbers,
+        month_only=month_only,
+    )
+    result["notes"] = [
+        *result["notes"],
+        f"Month: {month} ({'that month only' if month_only else 'cumulative to month end'})",
+        f"Prepared by: {actor.user.full_name}",
+        f"Generated: {now().isoformat()}",
+    ]
+    content = dqa.workbook(result)
+    audit(
+        db,
+        "report.exported",
+        actor.audit_actor,
+        "report",
+        None,
+        request,
+        changes={
+            "report": "HAMIS_DQA_V2",
+            "month": month,
+            "month_only": month_only,
+            "include_sensitive": include_sensitive,
+            "include_identity_numbers": include_identity_numbers,
+            "counts": result["counts"],
+        },
+    )
+    db.commit()
+    return Response(
+        content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="happy-dqa-{month}.xlsx"',
             "Cache-Control": "no-store",
         },
     )

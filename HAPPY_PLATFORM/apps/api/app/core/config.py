@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     oidc_provider_name: str = "Organizational SSO"
     oidc_allowed_email_domains: list[str] = Field(default_factory=list)
     demand_vacancy_confirmation_required: bool = True
+    # First calendar year of the HAPPY programme, for DQA periods (Y1Q1 ...). Derived
+    # from the DQA workbook, where July 2026 is Y3Q3; confirm with the programme.
+    programme_first_year: int = Field(default=2024, ge=2000, le=2100)
     # Filled in before a vacancy can be activated (decided 4 Dec 2026). Drafts,
     # including employer-intake drafts, may stay incomplete until then.
     demand_vacancy_required_fields: list[str] = Field(
