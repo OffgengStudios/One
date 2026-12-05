@@ -528,8 +528,9 @@ function Experience() {
       id: "reports",
       name: "Reports & Targets",
       icon: FileChartColumn,
+      // M&E exports participant data (policy approved 5 Dec 2026).
       allowed:
-        selected?.code === "MANAGEMENT" &&
+        (selected?.code === "MANAGEMENT" || selected?.code === "MERL") &&
         user.permissions.includes("report:view"),
     },
     {

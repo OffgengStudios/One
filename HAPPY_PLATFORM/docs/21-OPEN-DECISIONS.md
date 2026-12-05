@@ -6,8 +6,30 @@ Participant lifecycle update, 29 October 2026: the user confirmed Ghana Card at
 onboarding completion, independent Ghana Card/Voter's ID storage, an explicit
 Onboarding Date, current age plus event-specific ages, and the 16 placement fields.
 Drafts remain available. See [implementation and reporting rules](52-PARTICIPANT-LIFECYCLE.md).
-Age-36 classification, cohort reference date, Outreach support treatment,
-overlapping income bands and official multi-job/outcome counting remain open.
+Age-36 classification and income bands are settled (see the 5 Dec 2026 table).
+Outreach support treatment and official multi-job/outcome counting remain open.
+
+## Approved programme policies, 5 Dec 2026
+
+Approved by the user on 5 Dec 2026. Applied in migration
+`0047_approved_policies` unless marked otherwise.
+
+| # | Policy | Decision |
+| --- | --- | --- |
+| 2 | Onboarding policy | Approved. Goes live with the approved privacy notice. |
+| 3 | Data retention | Full records while someone is in HAPPY and for 5 years after the programme ends. Then names, phone numbers and Ghana Card numbers are removed and anonymised data is kept for analysis. *To build: the anonymisation job, before the programme end date.* |
+| 4 | Who uses the data | Jobberman Ghana is responsible for the data. Employers see a candidate's profile and CV only when the candidate is put forward to them, never the Ghana Card number. Agri-Impact and the Mastercard Foundation receive totals and anonymised reports. |
+| 5 | Data protection details | Jobberman supplies its legal name, contact person and Data Protection Commission number for the privacy notice. |
+| 6 | First-income proof | Confirmed only with a payslip, a bank or mobile money record, or the employer's confirmation (the one-time employer link or a written notice). Staff notes alone are not enough. *To build: require proof in Confirm income.* |
+| 7 | Partial first pay | The first payment counts whatever period it covers. No minimum amount or full month. |
+| 8 | Who sees what | All staff roles view full participant records, including Ghana Card, date of birth and disability. Editing restricted fields is unchanged. |
+| 9 | Exports | Only M&E (MERL) exports participant data, including sensitive exports. Management keeps report viewing. Every export is logged. |
+| 10 | Hosting and recovery | At most 1 hour of data loss (RPO) and back within 2 hours (RTO). Provider still to choose. |
+| 11 | Youth in Work | Two figures: placed (confirmed placement of a youth) and retained (still working at a follow-up). |
+| 12 | Follow-ups | 30, 90 and 180 days after the actual start date (templates `FOLLOW_UP_30_DAY`, `FOLLOW_UP_90_DAY`, `FOLLOW_UP_180_DAY`, scheduled automatically). |
+| 13 | Retention (KPI-MERL-002) | Of confirmed placements that have reached a follow-up point, the share recorded as still working there. Reported for each point; the KPI headline is the 90-day point. Placements not yet at a point are left out. |
+| 16 | Age | From the HAMIS DQA tool: youth is 15–35 at onboarding (employment: at the start date); 36 and over is Non-Youth. Nobody is reclassified later. |
+| 17 | Income bands | From the HAMIS DQA tool: None, 1–200, 201–500, 501–700, 701–1,000, 1,000–1,200, 1,201–1,500, 1,501–1,700, 1,701–2,000, Above 2,000 (GHS per month). |
 
 ## Business
 
@@ -24,19 +46,13 @@ Mandatory fields, decided by the user on 5 Dec 2026:
 
 
 - final MOU requirement policy per employer type
-- official follow-up cadence
-- official Youth in Work definition
-- exact retention denominator
-- first-income evidence requirement
-- payroll cutoff/proration edge cases
+- payroll cutoff edge cases beyond partial first pay (settled: it counts)
 - final vacancy/readiness enum wording if programme owners want different labels
 - training stipend workflow
 - approval matrix for certain overrides
 
 ## Permissions
 
-- exact field-level permission matrix by staff job title
-- exact sensitive export approvers
 - exact management drill-down depth
 - multi-role user production workspace UX
 
@@ -63,7 +79,6 @@ Mandatory fields, decided by the user on 5 Dec 2026:
 - production authentication provider / SSO
 - production background queue provider, worker recovery/retry and job retention
   (local report export jobs use a replaceable in-process executor)
-- RPO/RTO
 - observability vendor
 - email/SMS provider if later needed
 

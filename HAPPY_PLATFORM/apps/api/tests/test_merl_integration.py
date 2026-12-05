@@ -154,7 +154,8 @@ def test_manual_and_template_follow_up_scheduling_without_seeded_cadence(db: Ses
     client, user = login(db)
     row = placement(db, user)
     today = datetime.now(UTC).date().isoformat()
-    assert db.scalar(select(func.count()).select_from(FollowUpTemplate)) == 0
+    # Only the approved 30/90/180-day templates are seeded (5 Dec 2026).
+    assert db.scalar(select(func.count()).select_from(FollowUpTemplate)) == 3
     manual = client.post(
         "/api/v1/follow-ups",
         json={

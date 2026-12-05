@@ -24,6 +24,8 @@ type Template = {
 };
 type Interval = {
   template_id: string;
+  template_code: string;
+  official: boolean;
   name: string;
   anchor: string;
   offset_days: number;
@@ -93,8 +95,8 @@ export const templateFields: Field[] = [
   { key: "is_active", label: "Active", type: "checkbox" },
 ];
 
-/** Interval retention per active template. Provisional until the programme
- * approves the official cadence and denominator. */
+/** Retention at each follow-up point. The 30, 90 and 180-day points are the
+ * official measure (approved 5 Dec 2026); other active templates are extra. */
 export function RetentionPanel() {
   const query = useQuery({
     queryKey: ["merl", "retention"],
@@ -105,7 +107,6 @@ export function RetentionPanel() {
     <section aria-label="Retention by interval" className="mt-8">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h3 className="text-base font-semibold">Retention by interval</h3>
-        <StatusBadge tone="warning">Provisional</StatusBadge>
       </div>
       {query.error && (
         <p role="alert" className="text-sm text-danger">
@@ -143,6 +144,11 @@ export function RetentionPanel() {
                     >
                       <td className="py-2 pr-3">
                         {row.name}
+                        {row.official && (
+                          <span className="ml-2">
+                            <StatusBadge tone="success">Official</StatusBadge>
+                          </span>
+                        )}
                         <span className="block text-xs text-muted">
                           {row.offset_days} days {anchorText(row.anchor)}
                         </span>

@@ -67,7 +67,8 @@ def test_signals_explain_why_and_clear_after_a_call(warned):
     texts = {signal["code"]: signal["text"] for signal in flagged["signals"]}
     assert texts["NO_CONTACT"] == "Not reached since starting 29 days ago"
     assert texts["CHALLENGE"] == "Challenge: Transport to the site is expensive"
-    assert flagged["participant_phone"] and flagged["next_follow_up_date"] is None
+    # The official 30-day follow-up falls tomorrow (start 1 Oct).
+    assert flagged["participant_phone"] and flagged["next_follow_up_date"] == "2026-10-31"
 
     # Staff without income or outcome access see only what they may see.
     limited = early_warning.items(

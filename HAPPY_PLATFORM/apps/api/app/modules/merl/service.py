@@ -599,12 +599,17 @@ def apply_template(
     return created
 
 
-def retention(db: Session, today: date | None = None) -> dict[str, Any]:
-    """Provisional interval retention per active template.
+OFFICIAL_FOLLOW_UPS = ("FOLLOW_UP_30_DAY", "FOLLOW_UP_90_DAY", "FOLLOW_UP_180_DAY")
 
-    working at the interval / confirmed placements due for that interval. The
-    official cadence and denominator are not approved, so this is operational
-    evidence and KPI-MERL-002 stays unavailable.
+
+def retention(db: Session, today: date | None = None) -> dict[str, Any]:
+    """Retention per active follow-up template.
+
+    Approved 5 Dec 2026: of confirmed placements that have reached a follow-up
+    point, the share recorded as still working at that follow-up. Placements
+    that have not reached the point are left out, not counted as drop-outs.
+    The 30, 90 and 180-day templates are the official points; any other active
+    template is shown as additional evidence.
     """
     current = today or now().date()
     templates = list(
@@ -667,6 +672,8 @@ def retention(db: Session, today: date | None = None) -> dict[str, Any]:
         rows.append(
             {
                 "template_id": str(template.id),
+                "template_code": template.template_code,
+                "official": template.template_code in OFFICIAL_FOLLOW_UPS,
                 "name": template.name,
                 "anchor": template.anchor,
                 "offset_days": template.offset_days,
@@ -680,10 +687,10 @@ def retention(db: Session, today: date | None = None) -> dict[str, Any]:
             }
         )
     return {
-        "provisional": True,
-        "basis": "Working at the interval / confirmed placements due for that interval.",
-        "note": "Official retention cadence and denominator are not approved; "
-        "this is operational evidence, not KPI-MERL-002.",
+        "provisional": False,
+        "basis": "Still working at the follow-up / confirmed placements that reached it.",
+        "note": "Official points are 30, 90 and 180 days after the actual start. "
+        "Placements still awaiting an outcome count against the rate until it is recorded.",
         "as_of": current.isoformat(),
         "intervals": rows,
     }

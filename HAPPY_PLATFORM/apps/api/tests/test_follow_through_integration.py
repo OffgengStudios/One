@@ -1,19 +1,20 @@
 """Placement follow-through: automatic follow-ups, reminders, the queue and
-provisional retention, through real routes on rollback-only synthetic data."""
+retention, through real routes on rollback-only synthetic data."""
 
 import os
 from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from test_matching_integration import login, parents
 from test_participant_lifecycle import lifecycle_db as lifecycle_db
 from test_participant_lifecycle import lifecycle_engine as lifecycle_engine
 
 from app.modules.iam.models import now
 from app.modules.matching.models import CandidateVacancy
-from app.modules.merl.models import FollowUp, Outcome
+from app.modules.merl.models import FollowUp, FollowUpTemplate, Outcome
+from app.modules.merl.service import OFFICIAL_FOLLOW_UPS
 from app.modules.placement import reminders, service
 from app.modules.placement.models import Placement
 from app.modules.work.models import Notification
@@ -116,8 +117,29 @@ def admin(lifecycle_db, monkeypatch):
     return lifecycle_db, client, user
 
 
+def without_official_templates(db) -> None:
+    """Isolate a test's own templates from the seeded 30/90/180-day ones."""
+    db.execute(
+        update(FollowUpTemplate)
+        .where(FollowUpTemplate.template_code.in_(OFFICIAL_FOLLOW_UPS))
+        .values(is_active=False)
+    )
+    db.commit()
+
+
+def test_official_follow_ups_are_scheduled_at_30_90_and_180_days(admin):
+    db, client, user = admin
+    row = start(client, pending_placement(db, client, user))
+    placement = db.get(Placement, UUID(row["id"]))
+    assert placement and placement.actual_start_date
+    assert [item.scheduled_for for item in follow_ups(db, row["id"])] == [
+        placement.actual_start_date + timedelta(days=days) for days in (30, 90, 180)
+    ]
+
+
 def test_active_templates_schedule_on_start_and_on_confirmed_income(admin):
     db, client, user = admin
+    without_official_templates(db)
     after_start = template(client, "SYN_START_30", "ACTUAL_START", 30)
     after_confirm = template(client, "SYN_CONFIRM_60", "CONFIRMED", 60)
     template(client, "SYN_INACTIVE_10", "ACTUAL_START", 10, active=False)
@@ -154,6 +176,7 @@ def test_active_templates_schedule_on_start_and_on_confirmed_income(admin):
 
 def test_new_template_can_be_applied_to_existing_placements(admin):
     db, client, user = admin
+    without_official_templates(db)
     row = start(client, pending_placement(db, client, user))
     assert follow_ups(db, row["id"]) == []
     later = template(client, "SYN_LATER_90", "ACTUAL_START", 90)
@@ -208,7 +231,7 @@ def test_follow_through_queue_and_reminders_without_duplicates(admin):
     )
 
 
-def test_provisional_retention_counts_working_at_each_interval(admin):
+def test_retention_counts_working_at_each_interval(admin):
     db, client, user = admin
     interval = template(client, "SYN_RETAIN_30", "ACTUAL_START", 30)
     row = start(client, pending_placement(db, client, user))
@@ -221,7 +244,9 @@ def test_provisional_retention_counts_working_at_each_interval(admin):
         },
     )
     assert confirmed.status_code == 200, confirmed.text
-    follow_up = follow_ups(db, row["id"])[0]
+    follow_up = next(
+        item for item in follow_ups(db, row["id"]) if str(item.template_id) == interval
+    )
     db.add(
         Outcome(
             participant_id=follow_up.participant_id,
@@ -236,7 +261,9 @@ def test_provisional_retention_counts_working_at_each_interval(admin):
     db.commit()
 
     result = client.get("/api/v1/merl/retention").json()
-    assert result["provisional"] is True and "not KPI-MERL-002" in result["note"]
+    assert result["provisional"] is False and "30, 90 and 180" in result["note"]
+    official = {i["template_code"] for i in result["intervals"] if i["official"]}
+    assert official == {"FOLLOW_UP_30_DAY", "FOLLOW_UP_90_DAY", "FOLLOW_UP_180_DAY"}
     entry = next(item for item in result["intervals"] if item["template_id"] == interval)
     assert entry["due"] >= 1 and entry["working"] >= 1
     assert entry["retention_rate"] == round(entry["working"] / entry["due"], 4)

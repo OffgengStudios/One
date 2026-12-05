@@ -38,8 +38,11 @@ def test_baseline_role_workspace_projection(code: str) -> None:
     if code != "ADMIN":
         assert projection.workspaces[0].code == code
         assert "user:manage" not in projection.permissions
-        assert "report:sensitive_export" not in projection.permissions
-        assert "participant_sensitive:view" not in projection.permissions
+        # Approved 5 Dec 2026: all staff see full participant records; only
+        # M&E exports participant data.
+        assert "participant_sensitive:view" in projection.permissions
+        assert ("report:sensitive_export" in projection.permissions) == (code == "MERL")
+        assert ("report:export" in projection.permissions) == (code == "MERL")
 
 
 def test_explicit_deny_wins_and_projection_omits_restricted_fields() -> None:

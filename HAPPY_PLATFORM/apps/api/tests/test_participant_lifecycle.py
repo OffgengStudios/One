@@ -203,11 +203,11 @@ def test_ids_baseline_events_outcomes_reports_and_permissions(lifecycle_db, monk
     )
     with ZipFile(io.BytesIO(identified.content)) as archive:
         assert b"SYNTHETIC-GHANA-001" in archive.read("xl/worksheets/sheet1.xml")
+    # All staff see restricted fields (approved 5 Dec 2026); edits stay limited.
     limited, _ = login(db, "SUPPLY")
-    assert limited.get(path + "/sensitive").status_code == 403
+    assert limited.get(path + "/sensitive").status_code == 200
     limited_history = limited.get(path + "/capacity-building")
     assert limited_history.status_code == 200
-    assert all(item["age_at_training_start"] is None for item in limited_history.json()["items"])
     assert (
         limited.post(
             path + "/employment-outcomes",

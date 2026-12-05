@@ -38,7 +38,7 @@ KPI_LABELS = {
     "KPI-SUP-001": "Onboarding completion",
     "KPI-SUP-002": "Job ready",
     "KPI-MERL-001": "Latest verified still working",
-    "KPI-MERL-002": "Retention",
+    "KPI-MERL-002": "Retention at 90 days",
     "KPI-DQ-001": "Completeness",
     "KPI-DQ-002": "Open duplicate suspects",
     "KPI-MKT-001": "Campaign leads",
@@ -145,6 +145,37 @@ def stage_count(db: Session, status: str, start: datetime, end: datetime) -> int
 
 def rate(numerator: int, denominator: int) -> float:
     return round(numerator / denominator * 100, 2) if denominator else 0.0
+
+
+def retention_metric(db: Session, period: data.Period) -> dict[str, Any]:
+    """KPI-MERL-002: the official 90-day point, as of the end of the period."""
+    from app.modules.merl.service import retention
+
+    point = next(
+        (
+            row
+            for row in retention(db, period.date_to)["intervals"]
+            if row["template_code"] == "FOLLOW_UP_90_DAY"
+        ),
+        None,
+    )
+    if point is None:
+        return metric(
+            db,
+            period,
+            "KPI-MERL-002",
+            None,
+            unavailable_reason="The 90-day follow-up template is not active.",
+        )
+    return metric(
+        db,
+        period,
+        "KPI-MERL-002",
+        point["retention_rate"],
+        numerator=point["working"],
+        denominator=point["due"],
+        basis="AS_OF_END",
+    )
 
 
 def kpis(db: Session, period: data.Period) -> list[dict[str, Any]]:
@@ -338,13 +369,7 @@ def kpis(db: Session, period: data.Period) -> list[dict[str, Any]]:
         ),
         metric(db, period, "KPI-SUP-002", job_ready, basis="CURRENT"),
         metric(db, period, "KPI-MERL-001", still_working, basis="AS_OF_END"),
-        metric(
-            db,
-            period,
-            "KPI-MERL-002",
-            None,
-            unavailable_reason="Official retention cadence and denominator are not approved.",
-        ),
+        retention_metric(db, period),
         metric(
             db,
             period,
@@ -573,7 +598,7 @@ def drilldown(
             }
             for participant, person in participant_rows
         ]
-    if code == "KPI-MERL-001":
+    if code in {"KPI-MERL-001", "KPI-MERL-002"}:
         latest = (
             select(
                 Outcome.id,
@@ -649,7 +674,7 @@ def export_fields(code: str) -> list[str]:
         return EXPORT_FIELDS["TURNAROUND"]
     if code.startswith("KPI-SUP"):
         return EXPORT_FIELDS["SUPPLY"]
-    if code == "KPI-MERL-001":
+    if code in {"KPI-MERL-001", "KPI-MERL-002"}:
         return EXPORT_FIELDS["MERL"]
     return EXPORT_FIELDS["DATA_QUALITY"]
 

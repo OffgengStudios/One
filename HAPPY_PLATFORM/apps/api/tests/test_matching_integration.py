@@ -414,7 +414,8 @@ def test_placement_start_first_income_confirmation_and_later_exit(db: Session) -
     assert created.status_code == 201, created.text
     placement = created.json()
     assert placement["status"] == "START_PENDING"
-    assert placement["salary_amount"] is None
+    # All staff see restricted fields (approved 5 Dec 2026).
+    assert placement["salary_amount"] == "2400.00"
     duplicate = client.post(
         "/api/v1/placements",
         json={"candidate_vacancy_id": str(candidate.id)},

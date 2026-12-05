@@ -247,7 +247,16 @@ def test_targets_gap_forecast_and_export_permissions(db: Session) -> None:
     assert metrics["KPI-PLC-001"]["gap"] == "2.00"
     assert metrics["KPI-PLC-001"]["forecast"] == "1.50"
     assert management.post("/api/v1/reports/targets", json={}).status_code == 403
-    exported = management.post(
+    # Approved 5 Dec 2026: only M&E exports participant data.
+    assert (
+        management.post(
+            "/api/v1/reports/export",
+            json={"kpi_code": "KPI-PLC-001", "date_from": "2026-10-01", "date_to": "2026-10-31"},
+        ).status_code
+        == 403
+    )
+    merl, _ = login(db, "MERL")
+    exported = merl.post(
         "/api/v1/reports/export",
         json={"kpi_code": "KPI-PLC-001", "date_from": "2026-10-01", "date_to": "2026-10-31"},
     )
@@ -271,7 +280,7 @@ def test_targets_gap_forecast_and_export_permissions(db: Session) -> None:
 def test_persisted_export_job_is_private_audited_and_downloadable(
     db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    client, user = login(db, "MANAGEMENT")
+    client, user = login(db, "MERL")
     reporting_records(db, user)
     monkeypatch.setattr(
         reporting_worker,
@@ -293,7 +302,7 @@ def test_persisted_export_job_is_private_audited_and_downloadable(
     downloaded = client.get(f"/api/v1/reports/export-jobs/{identifier}/download")
     assert downloaded.status_code == 200
     assert "confirmed_at" in downloaded.text
-    other, _ = login(db, "MANAGEMENT")
+    other, _ = login(db, "MERL")
     assert other.get(f"/api/v1/reports/export-jobs/{identifier}").status_code == 404
     actions = set(db.scalars(select(AuditEvent.action).where(AuditEvent.entity_id == identifier)))
     assert {
@@ -309,7 +318,7 @@ def test_persisted_export_job_is_private_audited_and_downloadable(
 def test_export_worker_retries_failures_and_recovers_expired_leases(
     db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    client, user = login(db, "MANAGEMENT")
+    client, user = login(db, "MERL")
     reporting_records(db, user)
     monkeypatch.setattr(
         reporting_worker,
@@ -356,7 +365,9 @@ def test_export_worker_retries_failures_and_recovers_expired_leases(
 def test_unapproved_kpis_are_explicitly_unavailable(db: Session) -> None:
     client, _ = login(db, "MANAGEMENT")
     metrics = by_code(client.get("/api/v1/reports/kpis?" + PERIOD))
-    for code in ("KPI-MERL-002", "KPI-DQ-001", "KPI-MKT-003"):
+    assert metrics["KPI-MERL-002"]["available"] is True
+    assert metrics["KPI-MERL-002"]["label"] == "Retention at 90 days"
+    for code in ("KPI-DQ-001", "KPI-MKT-003"):
         assert metrics[code]["available"] is False
         assert metrics[code]["value"] is None
         response = client.get(f"/api/v1/reports/kpis/{code}/drilldown?{PERIOD}")
@@ -366,7 +377,7 @@ def test_unapproved_kpis_are_explicitly_unavailable(db: Session) -> None:
 def test_expired_final_report_lease_is_terminal_and_retry_is_controlled(
     db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    client, _ = login(db, "MANAGEMENT")
+    client, _ = login(db, "MERL")
     created = client.post(
         "/api/v1/reports/export-jobs",
         json={"kpi_code": "KPI-SUP-001", "date_from": "2026-01-01", "date_to": "2026-12-31"},
@@ -409,7 +420,7 @@ def test_expired_final_report_lease_is_terminal_and_retry_is_controlled(
 
 
 def test_live_final_report_lease_cannot_be_reconciled_or_retried(db: Session) -> None:
-    client, user = login(db, "MANAGEMENT")
+    client, user = login(db, "MERL")
     row = ReportExportJob(
         requested_by=user.id,
         kpi_code="KPI-SUP-001",
@@ -428,7 +439,7 @@ def test_live_final_report_lease_cannot_be_reconciled_or_retried(db: Session) ->
     path = f"/api/v1/reports/export-jobs/{row.id}/retry"
     values = {"version": row.version, "reason": "Attempt premature retry"}
     assert client.post(path, json=values).status_code == 409
-    other, _ = login(db, "MANAGEMENT")
+    other, _ = login(db, "MERL")
     assert other.post(path, json=values).status_code == 404
     marketing, _ = login(db, "MARKETING")
     assert marketing.post(path, json=values).status_code == 403

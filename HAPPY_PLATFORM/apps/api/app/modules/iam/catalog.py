@@ -9,7 +9,6 @@ WORKSPACES = {
     "MANAGEMENT": "Management",
 }
 
-# Ambiguous restricted/subset grants remain denied until their policies are agreed.
 ROLE_GRANTS: dict[str, set[str]] = {
     "DEMAND": {
         "organization:view",
@@ -115,10 +114,14 @@ ROLE_GRANTS: dict[str, set[str]] = {
         "follow_up:view",
         "data_quality:view",
         "report:view",
-        "report:export",
         "training:view",
     },
 }
+# Policies approved on 5 Dec 2026 (docs/21-OPEN-DECISIONS.md): every staff role
+# sees full participant records, and only M&E exports participant data.
+for role_code in ROLE_GRANTS:
+    ROLE_GRANTS[role_code].update({"participant:view", "participant_sensitive:view"})
+ROLE_GRANTS["MERL"].update({"report:view", "report:export", "report:sensitive_export"})
 WORK_PERMISSIONS = {
     "task:view",
     "task:edit",

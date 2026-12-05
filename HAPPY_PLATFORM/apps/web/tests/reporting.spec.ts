@@ -1,14 +1,12 @@
 import { expect, Page, test } from "@playwright/test";
-import { navigate } from "./navigation";
+import { navigate, signOut } from "./navigation";
 
 const password = process.env.HAPPY_E2E_PASSWORD;
 test.skip(!password, "Run pnpm verify with the isolated browser API.");
 
-async function login(page: Page) {
+async function login(page: Page, email = "management@example.org") {
   await page.goto("/");
-  await page
-    .getByLabel("Email", { exact: true })
-    .fill("management@example.org");
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
@@ -16,7 +14,7 @@ async function login(page: Page) {
   ).toBeVisible();
 }
 
-test("Management can inspect KPI evidence and export bounded or prepared reports", async ({
+test("Management inspects KPI evidence and M&E exports bounded or prepared reports", async ({
   page,
 }) => {
   await login(page);
@@ -33,6 +31,15 @@ test("Management can inspect KPI evidence and export bounded or prepared reports
   ).toBeVisible();
   await expect(page.getByText(/PLC-BROWSER-MERL-/).first()).toBeVisible();
 
+  // Only M&E exports participant data; Management views.
+  await navigate(page, "Reports & Targets");
+  await expect(
+    page.getByRole("button", { name: "Download bounded Confirmed placements" }),
+  ).toHaveCount(0);
+  await signOut(page);
+  await page.getByLabel("Email", { exact: true }).fill("merl@example.org");
+  await page.getByLabel("Password", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await navigate(page, "Reports & Targets");
   await expect(
     page.getByRole("heading", { name: "Exportable reports", exact: true }),

@@ -159,7 +159,7 @@ test("follow-through, follow-up templates and retention are accessible", async (
   await expectAccessible(page);
 });
 
-test("provisional retention is accessible", async ({ page }) => {
+test("retention by follow-up point is accessible", async ({ page }) => {
   await login(page, "merl@example.org");
   await navigate(page, "Dashboard");
   const retention = page.getByRole("region", {
@@ -167,7 +167,7 @@ test("provisional retention is accessible", async ({ page }) => {
     exact: true,
   });
   await expect(
-    retention.getByText("Provisional", { exact: true }),
+    retention.getByText("30-day follow-up", { exact: true }),
   ).toBeVisible();
   await expectAccessible(page);
 });
