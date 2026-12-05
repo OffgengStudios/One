@@ -697,6 +697,11 @@ def test_unijay_internal_demand_golden_workflow_uses_real_parser(db, monkeypatch
             "location_community": "Synthetic Community",
             "work_days_text": "Monday to Friday",
             "work_hours_text": "08:00-17:00",
+            "description": "Synthetic operations support role",
+            "location_region_code": "Greater Accra",
+            "location_district_code": "Accra Metropolitan",
+            "benefits": ["Transport allowance"],
+            "demand_owner_id": staff.get("/api/v1/auth/me").json()["id"],
         },
     )
     post(

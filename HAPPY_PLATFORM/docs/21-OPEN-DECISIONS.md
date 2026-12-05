@@ -11,6 +11,18 @@ overlapping income bands and official multi-job/outcome counting remain open.
 
 ## Business
 
+Mandatory fields, decided by the user on 5 Dec 2026:
+- Vacancies need a job description, region, district, location, minimum
+  salary, pay frequency, working days, working hours, additional benefits and
+  a demand owner before they can be activated. That is on top of the title,
+  positions and currency. Drafts, including employer-intake drafts, may stay
+  incomplete. Change the list with `DEMAND_VACANCY_REQUIRED_FIELDS`.
+- Participants need employment status, region, district, date of birth, sex
+  and onboarding date before onboarding can be completed. That is on top of
+  name, phone, community and Ghana Card. Change the list with
+  `SUPPLY_REQUIRED_FIELDS`.
+
+
 - final MOU requirement policy per employer type
 - official follow-up cadence
 - official Youth in Work definition

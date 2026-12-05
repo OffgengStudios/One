@@ -1,4 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
+import { fillRequiredVacancyFields } from "./vacancy";
 import { expectAccessible } from "./a11y";
 import { navigate } from "./navigation";
 
@@ -148,6 +149,7 @@ test("Demand staff completes an employer-to-vacancy workflow", async ({
   await dialog.getByLabel("Minimum salary").fill("1500");
   await dialog.getByLabel("Maximum salary").fill("2000");
   await dialog.getByLabel("Pay frequency").selectOption("MONTHLY");
+  await fillRequiredVacancyFields(dialog);
   await save(page, "New vacancy");
   await expect(
     page.getByRole("heading", { name: vacancyName, exact: true }),

@@ -61,13 +61,40 @@ class Settings(BaseSettings):
     oidc_provider_name: str = "Organizational SSO"
     oidc_allowed_email_domains: list[str] = Field(default_factory=list)
     demand_vacancy_confirmation_required: bool = True
+    # Filled in before a vacancy can be activated (decided 4 Dec 2026). Drafts,
+    # including employer-intake drafts, may stay incomplete until then.
+    demand_vacancy_required_fields: list[str] = Field(
+        default_factory=lambda: [
+            "description",
+            "location_region_code",
+            "location_district_code",
+            "location_community",
+            "salary_min",
+            "salary_frequency",
+            "work_days_text",
+            "work_hours_text",
+            "benefits",
+            "demand_owner_id",
+        ]
+    )
     enable_legacy_integrations: bool = False
     public_intake_limit: int = Field(default=20, ge=1, le=1000)
     employer_intake_notice_text: str = ""
     supply_privacy_notice_text: str = ""
     supply_privacy_notice_version: str = ""
     supply_onboarding_policy_approved: bool = False
-    supply_required_fields: list[str] = Field(default_factory=list)
+    # Required before onboarding can be completed, on top of the built-in
+    # Ghana Card (decided 4 Dec 2026).
+    supply_required_fields: list[str] = Field(
+        default_factory=lambda: [
+            "employment_status",
+            "region_code",
+            "district_code",
+            "date_of_birth",
+            "sex",
+            "onboarding_date",
+        ]
+    )
     supply_required_sections: list[str] = Field(
         default_factory=lambda: ["basic", "contact", "consent"]
     )

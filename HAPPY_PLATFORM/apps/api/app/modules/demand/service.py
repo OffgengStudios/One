@@ -243,6 +243,7 @@ def vacancy_view(
         "headcount": headcount(row, db) if counts is None else counts,
         "age_days": age,
         "allowed_transitions": sorted(allowed),
+        "missing_fields": missing_vacancy_fields(row),
     }
 
 
@@ -396,6 +397,31 @@ def partnership_transition(row: Partnership, target: str, reason: str | None) ->
     row.status = target
 
 
+VACANCY_FIELD_LABELS = {
+    "description": "job description",
+    "location_region_code": "region",
+    "location_district_code": "district",
+    "location_community": "location",
+    "salary_min": "minimum salary",
+    "salary_frequency": "pay frequency",
+    "work_days_text": "working days",
+    "work_hours_text": "working hours",
+    "benefits": "additional benefits",
+    "demand_owner_id": "demand owner",
+}
+
+
+def missing_vacancy_fields(row: Vacancy) -> list[str]:
+    """Plain names of the required fields a vacancy still lacks."""
+    from app.core.config import settings
+
+    return [
+        VACANCY_FIELD_LABELS.get(name, name.replace("_", " "))
+        for name in settings.demand_vacancy_required_fields
+        if getattr(row, name, None) in (None, "", [])
+    ]
+
+
 def vacancy_transition(
     row: Vacancy,
     target: str,
@@ -419,8 +445,16 @@ def vacancy_transition(
         )
     if target == "FULLY_FILLED" and counts["started"] < counts["required"]:
         fail("HEADCOUNT_STATE_MISMATCH", "Full fill needs sufficient recorded actual starts.")
-    if target == "ACTIVE" and not row.opened_at:
-        row.opened_at = now()
+    if target == "ACTIVE":
+        missing = missing_vacancy_fields(row)
+        if missing:
+            fail(
+                "VACANCY_INCOMPLETE",
+                "Fill in before activating: " + ", ".join(missing) + ".",
+                422,
+            )
+        if not row.opened_at:
+            row.opened_at = now()
     if target in {"CLOSED", "CANCELLED"}:
         row.closed_at, row.closure_reason, row.closure_note = now(), closure_reason, closure_note
     row.status = target

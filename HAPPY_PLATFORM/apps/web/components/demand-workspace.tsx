@@ -2037,6 +2037,24 @@ function VacancyNextStep({ row }: { row: DemandRecord }) {
   const today = new Date().toISOString().slice(0, 10);
   const outstanding = row.headcount?.outstanding ?? 0;
   const deadline = typeof row.deadline === "string" ? row.deadline : null;
+  const missing = Array.isArray(row.missing_fields)
+    ? (row.missing_fields as string[])
+    : [];
+  if (
+    missing.length &&
+    ["DRAFT", "PENDING_CONFIRMATION", "ON_HOLD"].includes(String(row.status))
+  )
+    return (
+      <NextStep
+        tone="warning"
+        title="Fill in before this vacancy can be activated"
+        steps={missing.map((label) => ({
+          label: label[0].toUpperCase() + label.slice(1),
+        }))}
+      >
+        Use Edit to add them.
+      </NextStep>
+    );
   if (row.status === "DRAFT")
     return (
       <NextStep

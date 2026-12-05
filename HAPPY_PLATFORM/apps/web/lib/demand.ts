@@ -1,4 +1,4 @@
-import { plain } from "./format";
+import { plain, words } from "./format";
 export type DemandRecord = Record<string, unknown> & {
   id: string;
   version: number;
@@ -135,10 +135,19 @@ export const vacancyFields: Field[] = [
       label: value,
     })),
   },
-  { key: "description", label: "Description", type: "textarea", max: 5000 },
-  code("location_region_code", "Region"),
-  code("location_district_code", "District"),
-  text("location_community", "Community"),
+  {
+    key: "description",
+    label: "Job description",
+    type: "textarea",
+    max: 5000,
+    required: true,
+  },
+  { ...code("location_region_code", "Region"), required: true },
+  { ...code("location_district_code", "District"), required: true },
+  {
+    ...text("location_community", "Location (town or community)"),
+    required: true,
+  },
   {
     key: "location_directions",
     label: "Directions",
@@ -151,6 +160,7 @@ export const vacancyFields: Field[] = [
     type: "number",
     min: 0,
     step: "0.01",
+    required: true,
   },
   {
     key: "salary_max",
@@ -164,12 +174,19 @@ export const vacancyFields: Field[] = [
     key: "salary_frequency",
     label: "Pay frequency",
     type: "select",
+    required: true,
     options: ["HOURLY", "DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "OTHER"].map(
-      (value) => ({ value, label: value }),
+      (value) => ({ value, label: words(value) }),
     ),
   },
-  text("work_days_text", "Work days"),
-  text("work_hours_text", "Work hours"),
+  { ...text("work_days_text", "Working days"), required: true },
+  { ...text("work_hours_text", "Working hours"), required: true },
+  {
+    key: "benefits",
+    label: "Additional benefits (one per line)",
+    type: "list",
+    required: true,
+  },
   {
     key: "accommodation_available",
     label: "Accommodation",
@@ -179,7 +196,12 @@ export const vacancyFields: Field[] = [
       { value: "false", label: "Not available" },
     ],
   },
-  { key: "demand_owner_id", label: "Demand owner", type: "select" },
+  {
+    key: "demand_owner_id",
+    label: "Demand owner",
+    type: "select",
+    required: true,
+  },
   { key: "owner_id", label: "Recruiter", type: "select" },
 ];
 export const reasonField: Field = {

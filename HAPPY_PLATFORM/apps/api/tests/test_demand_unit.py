@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
@@ -66,6 +67,14 @@ def test_mou_and_reactivation_gates():
 
 def test_vacancy_confirmation_closure_and_derived_counts():
     row = Vacancy(status="DRAFT", required_headcount=5)
+    # An incomplete vacancy cannot be activated, even without confirmation.
+    with pytest.raises(ApiError, match="VACANCY_INCOMPLETE"):
+        vacancy_transition(row, "ACTIVE", False, None, None)
+    row.description = "Synthetic role"
+    row.location_region_code, row.location_district_code = "Ashanti", "Kumasi Metropolitan"
+    row.location_community, row.salary_min, row.salary_frequency = "Adum", 1500, "MONTHLY"
+    row.work_days_text, row.work_hours_text = "Monday to Friday", "08:00-17:00"
+    row.benefits, row.demand_owner_id = ["Lunch"], uuid4()
     with pytest.raises(ApiError):
         vacancy_transition(row, "ACTIVE", True, None, None)
     vacancy_transition(row, "ACTIVE", False, None, None)

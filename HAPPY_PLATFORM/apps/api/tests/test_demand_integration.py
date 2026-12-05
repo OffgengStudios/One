@@ -102,6 +102,21 @@ def create_employer(client, **extra):
     return response.json()
 
 
+def complete_vacancy(client) -> dict:
+    """Every field a vacancy needs before it can be activated."""
+    return {
+        "description": "Synthetic delivery driving role",
+        "location_region_code": "Greater Accra",
+        "location_district_code": "Accra Metropolitan",
+        "location_community": "Osu",
+        "salary_frequency": "MONTHLY",
+        "work_days_text": "Monday to Friday",
+        "work_hours_text": "08:00-17:00",
+        "benefits": ["Transport allowance"],
+        "demand_owner_id": client.get("/api/v1/auth/me").json()["id"],
+    }
+
+
 def create_vacancy(client, employer, **extra):
     response = client.post(
         "/api/v1/vacancies",
@@ -111,6 +126,7 @@ def create_vacancy(client, employer, **extra):
             "required_headcount": 4,
             "salary_min": 1500,
             "salary_max": 2000,
+            **complete_vacancy(client),
             **extra,
         },
     )
@@ -1041,3 +1057,48 @@ def test_employer_and_vacancy_lists_filter_by_sector_and_location(db):
     create_vacancy(client, accra, title="Porter", location_community="Kumasi")
     near = client.get("/api/v1/vacancies", params={"location": "osu"}).json()["items"]
     assert [row["id"] for row in near] == [vacancy["id"]]
+
+
+def test_incomplete_vacancy_lists_missing_fields_and_cannot_be_activated(db):
+    client, _ = login(db)
+    employer = create_employer(client)
+    response = client.post(
+        "/api/v1/vacancies",
+        json={"organization_id": employer["id"], "title": "Draft only", "required_headcount": 1},
+    )
+    assert response.status_code == 201, response.text  # drafts may be incomplete
+    vacancy = response.json()
+    assert vacancy["missing_fields"] == [
+        "job description",
+        "region",
+        "district",
+        "location",
+        "minimum salary",
+        "pay frequency",
+        "working days",
+        "working hours",
+        "additional benefits",
+        "demand owner",
+    ]
+    path = "/api/v1/vacancies/" + vacancy["id"]
+    moved = move(client, path, vacancy, "PENDING_CONFIRMATION")
+    blocked = client.post(
+        path + "/transition", json={"version": moved["version"], "to_status": "ACTIVE"}
+    )
+    assert blocked.status_code == 422
+    assert blocked.json()["error"]["code"] == "VACANCY_INCOMPLETE"
+    assert "additional benefits" in blocked.json()["error"]["message"]
+
+
+def test_decided_mandatory_participant_fields_are_the_default():
+    from app.core.config import Settings
+
+    fields = Settings.model_fields["supply_required_fields"].default_factory()
+    assert fields == [
+        "employment_status",
+        "region_code",
+        "district_code",
+        "date_of_birth",
+        "sex",
+        "onboarding_date",
+    ]

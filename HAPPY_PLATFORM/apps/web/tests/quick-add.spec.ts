@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { fillRequiredVacancyFields } from "./vacancy";
 import { navigate, signOut } from "./navigation";
 
 const password = process.env.HAPPY_E2E_PASSWORD;
@@ -317,6 +318,7 @@ test("a DENY override removes employer quick-add while the vacancy flow remains 
   await dialog
     .getByLabel("Vacancy title", { exact: true })
     .fill("Quickadd Vacancy " + info.project.name);
+  await fillRequiredVacancyFields(dialog);
   const created = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/v1/vacancies") &&
