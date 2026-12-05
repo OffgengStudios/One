@@ -124,7 +124,12 @@ export function RetentionPanel() {
               retention at that interval.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Retention table, scrolls sideways"
+            >
               <table className="w-full min-w-[36rem] text-left text-sm">
                 <thead className="text-xs text-muted">
                   <tr className="border-b border-border">

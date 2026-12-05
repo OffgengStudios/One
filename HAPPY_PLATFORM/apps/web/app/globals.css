@@ -18,7 +18,7 @@
   --accent: 9.6 88.6% 48.2%; /* #E8310E */
   --accent-subtle: 9.4 100% 93.7%; /* #FFE4DF peach */
   --sand: 42 23.3% 83.1%; /* #DED8CA */
-  --success: 145 63% 32%;
+  --success: 145 63% 27%;
   --warning: 38 92% 50%;
   /* Status surfaces: subtle backgrounds with text colours that meet WCAG AA on them. */
   --success-subtle: 145 50% 94%;
