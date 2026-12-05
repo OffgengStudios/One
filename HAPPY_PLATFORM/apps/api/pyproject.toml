@@ -27,7 +27,7 @@ dependencies = [
   "opentelemetry-exporter-otlp-proto-http>=1.38,<2",
   "opentelemetry-instrumentation-fastapi>=0.59b0,<1",
   "opentelemetry-instrumentation-sqlalchemy>=0.59b0,<1",
-  "sqlalchemy>=2.0.35",
+  "sqlalchemy[asyncio]>=2.0.35",  # asyncio pulls in greenlet, which newer OpenTelemetry SQLAlchemy instrumentation imports
   "uvicorn[standard]>=0.32.0"
 ]
 

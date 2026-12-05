@@ -91,6 +91,10 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/HAPPY_PLATFORM/.local/browsers
         run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Generate throwaway identity keys for this run
+        # Integration tests encrypt synthetic Ghana Card numbers; never reuse these keys.
+        run: |
+          .venv/bin/python -c "from cryptography.fernet import Fernet as F; print('IDENTITY_ENCRYPTION_KEY=' + F.generate_key().decode()); print('IDENTITY_LOOKUP_KEY=' + F.generate_key().decode())" >> "$GITHUB_ENV"
       - name: Start private object storage
         run: |
           python scripts/install_storage.py
