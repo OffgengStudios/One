@@ -316,9 +316,7 @@ DISTRICTS: dict[str, tuple[str, ...]] = {
 
 
 def upgrade() -> None:
-    op.add_column(
-        "demand_reference_data", sa.Column("parent_code", sa.String(60), nullable=True)
-    )
+    op.add_column("demand_reference_data", sa.Column("parent_code", sa.String(60), nullable=True))
     table = sa.table(
         "demand_reference_data",
         sa.column("group_code", sa.String),
@@ -342,7 +340,5 @@ def downgrade() -> None:
     schema = op.get_bind().execute(sa.text("SELECT current_schema()")).scalar_one()
     if not re.fullmatch(r"happy_test_[0-9a-f]{32}", schema):
         raise RuntimeError("Use a forward migration to change location reference data.")
-    op.execute(
-        "DELETE FROM demand_reference_data WHERE group_code IN ('region', 'district')"
-    )
+    op.execute("DELETE FROM demand_reference_data WHERE group_code IN ('region', 'district')")
     op.drop_column("demand_reference_data", "parent_code")

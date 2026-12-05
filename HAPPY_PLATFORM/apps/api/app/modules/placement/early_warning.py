@@ -91,9 +91,7 @@ def items(
         income = {
             row.placement_id: row
             for row in db.scalars(
-                select(FirstIncomeVerification).where(
-                    FirstIncomeVerification.placement_id.in_(ids)
-                )
+                select(FirstIncomeVerification).where(FirstIncomeVerification.placement_id.in_(ids))
             )
         }
         for answer in db.scalars(
@@ -156,9 +154,7 @@ def items(
             signals.append(
                 _signal(
                     "FIRST_PAY_LATE",
-                    "First pay overdue"
-                    if first.status == "OVERDUE"
-                    else "First pay delayed",
+                    "First pay overdue" if first.status == "OVERDUE" else "First pay delayed",
                     "danger",
                 )
             )
@@ -166,17 +162,12 @@ def items(
         if said and said.response == "LEFT":
             signals.append(_signal("EMPLOYER_SAYS_LEFT", "Employer says they left", "danger"))
         elif said and said.response == "NOT_YET" and first and first.status in LATE_INCOME:
-            signals.append(
-                _signal("EMPLOYER_NOT_PAID", "Employer says not paid yet", "warning")
-            )
+            signals.append(_signal("EMPLOYER_NOT_PAID", "Employer says not paid yet", "warning"))
         latest = latest_outcome.get(placement.id)
         if latest:
             if latest.currently_working is False:
                 signals.append(_signal("NOT_WORKING", "Recorded as not working", "danger"))
-            if (
-                latest.job_satisfaction is not None
-                and latest.job_satisfaction <= LOW_SATISFACTION
-            ):
+            if latest.job_satisfaction is not None and latest.job_satisfaction <= LOW_SATISFACTION:
                 signals.append(
                     _signal(
                         "LOW_SATISFACTION",
@@ -223,8 +214,7 @@ def items(
     }
     owner_ids = {row[0].owner_id for row in flagged if row[0].owner_id}
     owners = {
-        user.id: user.full_name
-        for user in db.scalars(select(User).where(User.id.in_(owner_ids)))
+        user.id: user.full_name for user in db.scalars(select(User).where(User.id.in_(owner_ids)))
     }
     show_phone = "participant:view" in permissions
     severity = {"danger": 2, "warning": 1}

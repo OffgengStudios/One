@@ -164,14 +164,7 @@ jobs:
       - run: python -m pytest ../CV-Parser-main/tests-happy -q
 
   release-manifest:
-    needs:
-      [
-        platform,
-        cv-parser,
-        happy-collect,
-        unijay,
-        integration-contracts,
-      ]
+    needs: [platform, cv-parser, happy-collect, unijay, integration-contracts]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -23,9 +23,7 @@ from app.core.config import Settings  # noqa: E402
 from app.core.process import creation_flags  # noqa: E402
 
 REPOSITORY = ROOT.parent
-COLLECTOR = Path(
-    os.environ.get("HAPPY_COLLECT_REPOSITORY", REPOSITORY / "HAPPY-COLLECT")
-).resolve()
+COLLECTOR = Path(os.environ.get("HAPPY_COLLECT_REPOSITORY", REPOSITORY / "HAPPY-COLLECT")).resolve()
 WEB = ROOT / "apps" / "web"
 DIRECTORY = ROOT / ".local" / "local-production"
 STATE = DIRECTORY / "state.json"
