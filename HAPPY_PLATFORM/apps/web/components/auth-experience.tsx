@@ -33,6 +33,7 @@ import {
   Target,
   Inbox,
   GraduationCap,
+  PieChart,
 } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { api, ApiError, Me } from "@/lib/api";
@@ -64,6 +65,7 @@ import { MarketingWorkspace } from "./marketing-workspace";
 import { ReportingWorkspace } from "./reporting-workspace";
 import { TrainingWorkspace } from "./training-workspace";
 import { WorkWorkspace } from "./work-workspace";
+import { ExecutiveSummary } from "./executive-summary";
 
 export function AuthExperience() {
   const [client] = useState(
@@ -507,6 +509,14 @@ function Experience() {
       ].includes(selected?.code ?? ""),
     },
     {
+      id: "executive",
+      name: "Executive summary",
+      icon: PieChart,
+      allowed:
+        selected?.code === "MANAGEMENT" &&
+        user.permissions.includes("report:view"),
+    },
+    {
       id: "performance",
       name: "Performance",
       icon: Target,
@@ -906,6 +916,8 @@ function Experience() {
                 Reporting access is not permitted. Contact an administrator.
               </p>
             ))}
+          {active === "executive" &&
+            user.permissions.includes("report:view") && <ExecutiveSummary />}
           {active === "security" && (
             <SecuritySettings user={user} onRefresh={() => me.refetch()} />
           )}

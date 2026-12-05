@@ -86,3 +86,35 @@ test("the monthly HAMIS DQA workbook downloads in the official format", async ({
     "DQA workbook for 2026-12 downloaded.",
   );
 });
+
+test("management sees the executive summary with indicators and the journey", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Email", { exact: true }).fill("admin@example.org");
+  await page.getByLabel("Password", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Workspace", exact: true })
+    .selectOption("MANAGEMENT");
+  await navigate(page, "Executive summary");
+  await expect(
+    page.getByRole("heading", { name: "Executive summary", exact: true }),
+  ).toBeVisible();
+  const headline = page.getByRole("region", { name: "Headline figures" });
+  await expect(headline.getByText("Total outreach")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Participant journey" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("rowheader", { name: "New employment", exact: true }),
+  ).toBeVisible();
+  const period = page.getByRole("combobox", { name: "Period", exact: true });
+  const quarter = await period.locator("option").nth(1).getAttribute("value");
+  await period.selectOption(quarter!);
+  await expect(headline.getByText("Total outreach")).toBeVisible();
+  await page.screenshot({
+    path: "../../.local/executive-summary.png",
+    fullPage: true,
+  });
+});

@@ -14,7 +14,7 @@ const GROUPS: { name: string; workspace?: string; ids: string[] }[] = [
   {
     name: "Management",
     workspace: "MANAGEMENT",
-    ids: ["performance", "reports"],
+    ids: ["executive", "performance", "reports"],
   },
   { name: "Demand", workspace: "DEMAND", ids: ["employers", "vacancies"] },
   { name: "Supply", workspace: "SUPPLY", ids: ["participants", "training"] },
@@ -82,7 +82,7 @@ export function AccountNavigation({
   const wasOpen = useRef(false);
   const preferred =
     workspace === "MANAGEMENT"
-      ? ["work", "performance", "reports"]
+      ? ["work", "executive", "reports"]
       : workspace === "DEMAND"
         ? ["work", "dashboard", "employers"]
         : workspace === "SUPPLY"

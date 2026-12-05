@@ -15,7 +15,7 @@ from app.modules.iam.service import audit
 from app.modules.marketing.models import Campaign
 from app.modules.merl.models import DataQualityIssue, FollowUp
 from app.modules.placement.models import FirstIncomeVerification, Placement
-from app.modules.reporting import dqa, programme
+from app.modules.reporting import dqa, executive, programme
 from app.modules.reporting import schemas as data
 from app.modules.reporting import service as s
 from app.modules.reporting.models import ReportExportJob, ReportTarget
@@ -192,6 +192,22 @@ def programme_export(
             "Cache-Control": "no-store",
         },
     )
+
+
+@router.get("/reports/executive")
+def executive_summary(
+    db: Database,
+    actor: Read,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> dict[str, Any]:
+    """Jobberman's HAPPY indicators, the participant journey and a monthly trend.
+    Without dates it covers the programme to date."""
+    today = date.today()
+    start = date_from or date(settings.programme_first_year, 1, 1)
+    result = executive.build(db, period(start, date_to or today))
+    result["quarters"] = executive.quarters(today)
+    return result
 
 
 @router.get("/reports/dqa/export")
