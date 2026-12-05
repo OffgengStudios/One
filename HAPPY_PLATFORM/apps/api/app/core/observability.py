@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import FastAPI
 from opentelemetry import metrics, trace
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
@@ -50,7 +52,10 @@ def configure_observability(app: FastAPI | None = None, *, service_name: str = "
     from app.core.operational_metrics import register
 
     register(metrics.get_meter("happy.operations"))
-    SQLAlchemyInstrumentor().instrument()
+    # Newer releases of this instrumentation ship without type hints. Calling it
+    # through Any keeps strict type checking passing with typed and untyped versions.
+    instrumentor: Any = SQLAlchemyInstrumentor
+    instrumentor().instrument()
     if app is not None:
         FastAPIInstrumentor.instrument_app(
             app,
