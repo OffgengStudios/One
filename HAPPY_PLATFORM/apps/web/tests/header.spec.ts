@@ -367,9 +367,10 @@ test("search only reveals permitted groups and disappears on real session expiry
   await expect(
     dialog.getByRole("region", { name: "Vacancies", exact: true }),
   ).toBeVisible();
+  // All staff view participants (approved 5 Dec 2026); employers stay hidden.
   await expect(
     dialog.getByRole("region", { name: "Participants", exact: true }),
-  ).toHaveCount(0);
+  ).toBeVisible();
   await expect(
     dialog.getByRole("region", { name: "Employers", exact: true }),
   ).toHaveCount(0);
@@ -377,7 +378,7 @@ test("search only reveals permitted groups and disappears on real session expiry
     (
       await page.request.post("/api/v1/search", {
         headers: await csrf(page),
-        data: { q: "Browser", entities: ["PARTICIPANT"] },
+        data: { q: "Browser", entities: ["ORGANIZATION"] },
       })
     ).status(),
   ).toBe(403);

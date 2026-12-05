@@ -143,10 +143,10 @@ export function RetentionPanel() {
                       className="border-b border-border"
                     >
                       <td className="py-2 pr-3">
-                        {row.name}
+                        <span>{row.name}</span>
                         {row.official && (
                           <span className="ml-2">
-                            <StatusBadge tone="success">Official</StatusBadge>
+                            <StatusBadge>Official</StatusBadge>
                           </span>
                         )}
                         <span className="block text-xs text-muted">

@@ -662,7 +662,7 @@ test("Supply staff completes progressive onboarding and withdraws consent", asyn
   expect(errors).toEqual([]);
 });
 
-test("Matching participant reader has no onboarding or sensitive editing access", async ({
+test("Matching participant reader sees restricted fields without onboarding or editing access", async ({
   page,
 }, info) => {
   await login(page, "matching@example.org");
@@ -685,7 +685,7 @@ test("Matching participant reader has no onboarding or sensitive editing access"
     (
       await page.request.get("/api/v1/participants/" + row.id + "/sensitive")
     ).status(),
-  ).toBe(403);
+  ).toBe(200);
   await page.screenshot({
     path: info.outputPath("participant-readonly.png"),
     fullPage: true,
